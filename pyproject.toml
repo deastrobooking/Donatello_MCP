@@ -1,0 +1,11 @@
+[project]
+name = "repl-nix-workspace"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.11"
+dependencies = [
+    "cryptography>=46.0.3",
+    "fastmcp>=2.12.5",
+    "python-dotenv>=1.1.1",
+    "uvicorn>=0.38.0",
+]
