@@ -32,7 +32,11 @@ outputType = "console"
 
 [[ports]]
 localPort = 8000
-externalPort = 8000
+externalPort = 80
+
+[[ports]]
+localPort = 39695
+externalPort = 3000
 
 [deployment]
 run = ["sh", "-c", "uvicorn app:app --host 0.0.0.0 --port 8000"]
