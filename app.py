@@ -73,44 +73,46 @@ async def welcome(request):
                 max-width: 600px;
                 margin: 0 auto;
                 padding: 60px 20px;
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                background: #fafafa;
                 min-height: 100vh;
-                color: rgba(255, 255, 255, 0.95);
+                color: #1a1a1a;
             }
             h1 { 
                 margin: 0 0 8px 0; 
                 font-size: 1.8em; 
                 font-weight: 500;
                 letter-spacing: -0.02em;
+                color: #000;
             }
             h2 { 
                 font-size: 0.85em; 
                 font-weight: 500; 
                 text-transform: uppercase; 
                 letter-spacing: 0.1em; 
-                opacity: 0.7;
+                color: #666;
                 margin: 32px 0 8px 0;
             }
             p { 
                 margin: 8px 0; 
-                opacity: 0.85; 
+                color: #444; 
                 line-height: 1.5;
             }
             .endpoint {
-                background: rgba(255, 255, 255, 0.12);
+                background: #f0f0f0;
                 padding: 10px 12px;
                 border-radius: 6px;
                 margin: 8px 0;
                 font-family: 'SF Mono', Monaco, 'Courier New', monospace;
                 font-size: 0.9em;
+                color: #2a2a2a;
             }
             a { 
-                color: rgba(255, 255, 255, 0.9); 
+                color: #1a1a1a; 
                 text-decoration: none; 
-                border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+                border-bottom: 1px solid #ccc;
             }
             a:hover { 
-                border-bottom-color: rgba(255, 255, 255, 0.8);
+                border-bottom-color: #666;
             }
         </style>
     </head>
