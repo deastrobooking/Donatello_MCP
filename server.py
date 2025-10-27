@@ -36,13 +36,75 @@ async def hello_world(name: str = "World") -> str:
   """
     Returns a friendly greeting message.
     
-    Args:
-        name: The name to greet (default: "World")
-    
-    Returns:
-        A personalized greeting message
+    Use tools to perform actions and computations for the LLM.
+    Learn more: https://gofastmcp.com/servers/tools
     """
   return f"Hello, {name}! Welcome to FastMCP 🚀"
+
+
+@mcp.tool()
+async def calculate_sum(numbers: list[int]) -> int:
+  """
+    Calculates the sum of a list of numbers.
+    
+    Tools can accept complex types like lists and dicts.
+    Learn more: https://gofastmcp.com/servers/tools
+    """
+  return sum(numbers)
+
+
+@mcp.resource("data://server-info")
+async def get_server_info() -> dict:
+  """
+    Provides server configuration and status information.
+    
+    Resources give LLMs read-only access to data and files.
+    Learn more: https://gofastmcp.com/servers/resources
+    """
+  return {
+      "name": "Hello World MCP Server",
+      "version": "1.0.0",
+      "features": ["tools", "resources", "prompts"],
+      "status": "operational"
+  }
+
+
+@mcp.resource("data://config/{key}")
+async def get_config_value(key: str) -> str:
+  """
+    Retrieves a configuration value by key.
+    
+    Resource templates allow dynamic URIs with parameters.
+    Learn more: https://gofastmcp.com/servers/resources#resource-templates
+    """
+  config = {
+      "theme": "minimalist",
+      "environment": "production",
+      "debug": "false"
+  }
+  return config.get(key, f"No configuration found for key: {key}")
+
+
+@mcp.prompt()
+async def code_review_prompt(language: str, code: str) -> str:
+  """
+    Generates a prompt for code review in a specific language.
+    
+    Prompts are reusable message templates for structured LLM interactions.
+    Learn more: https://gofastmcp.com/servers/prompts
+    """
+  return f"Please review the following {language} code for best practices, bugs, and improvements:\n\n```{language}\n{code}\n```"
+
+
+@mcp.prompt()
+async def summarize_prompt(text: str, max_words: int = 100) -> str:
+  """
+    Generates a prompt to summarize text within a word limit.
+    
+    Prompts can have parameters with defaults for flexible templates.
+    Learn more: https://gofastmcp.com/servers/prompts
+    """
+  return f"Please summarize the following text in {max_words} words or less:\n\n{text}"
 
 
 @mcp.custom_route("/health", methods=["GET"])
