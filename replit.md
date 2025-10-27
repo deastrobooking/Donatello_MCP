@@ -70,3 +70,8 @@ Preferred communication style: Simple, everyday language.
 - **fastmcp.Client**: MCP client library (shown in `client_example.py`) for connecting to and interacting with MCP servers
 - Clients authenticate using bearer tokens in HTTP headers
 - Async/await pattern for all client-server interactions
+
+## Important Resources
+
+- [Model Context Protocol Documentation](https://modelcontextprotocol.io/llms.txt)
+- [FastMCP Documentation](https://gofastmcp.com/llms.txt)
