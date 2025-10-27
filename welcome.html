@@ -115,12 +115,6 @@
     <h1>Replit MCP Server</h1>
     <p>Model Context Protocol server built with FastMCP.</p>
     
-    <div class="warning">
-        <strong>Security Warning:</strong> This server uses static token verification, which should NOT be used in critical or production environments. 
-        Static tokens can be compromised and do not provide adequate security for sensitive applications. 
-        <a href="https://gofastmcp.com/servers/auth/token-verification#static-token-verification" target="_blank">Learn more about secure token verification methods</a>.
-    </div>
-    
     <h2>MCP Endpoint</h2>
     <div class="endpoint-container">
         <div class="endpoint" id="mcp-url">{{MCP_URL}}</div>
@@ -148,6 +142,12 @@
         <div class="endpoint" id="health-url">{{HEALTH_URL}}</div>
         <button class="copy-btn" onclick="copyToClipboard('health-url', this)">Copy</button>
     </div>
+
+  <div class="warning">
+      <strong>Security Warning:</strong> This server uses static token verification, which should NOT be used in critical or production environments. 
+      Static tokens can be compromised and do not provide adequate security for sensitive applications. 
+      <a href="https://gofastmcp.com/servers/auth/token-verification#static-token-verification" target="_blank">Learn more about secure token verification methods</a>.
+  </div>
     
     <h2>Documentation</h2>
     <p>
