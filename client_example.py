@@ -17,7 +17,7 @@ async def main():
         print('export MCP_AUTH_TOKEN="your-token-here"')
         return
     
-    server_url = "http://localhost:5000/mcp/"
+    server_url = "http://localhost:80/mcp/"
     
     print(f"Connecting to MCP server at {server_url}...")
     

@@ -35,23 +35,23 @@ The server is configured to run automatically via the workflow. You can also run
 
 ```bash
 # Using Uvicorn (recommended for production)
-uvicorn app:app --host 0.0.0.0 --port 5000
+uvicorn app:app --host 0.0.0.0 --port 80
 
 # Or using Python directly
 python server.py
 ```
 
-The server will be available at `http://0.0.0.0:5000/mcp/`
+The server will be available at `http://0.0.0.0:80/mcp/`
 
 ## Server Endpoints
 
 ### MCP Endpoint
-- **URL**: `http://localhost:5000/mcp/` (or via your Replit URL)
+- **URL**: `http://localhost:80/mcp/` (or via your Replit URL)
 - **Authentication**: Required (Bearer token)
 - **Protocol**: MCP over HTTP
 
 ### Health Check
-- **URL**: `http://localhost:5000/health`
+- **URL**: `http://localhost:80/health`
 - **Method**: GET
 - **Authentication**: Not required
 - **Response**:
@@ -96,7 +96,7 @@ async def main():
     
     # Connect to the MCP server with authentication
     async with Client(
-        "http://localhost:5000/mcp/",
+        "http://localhost:80/mcp/",
         auth=auth_token
     ) as client:
         # List available tools
@@ -122,7 +122,7 @@ if __name__ == "__main__":
 export MCP_TOKEN="your-mcp-auth-token-here"
 
 # Initialize the MCP connection
-curl -X POST http://localhost:5000/mcp/ \
+curl -X POST http://localhost:80/mcp/ \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $MCP_TOKEN" \
   -d '{

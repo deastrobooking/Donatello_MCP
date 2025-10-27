@@ -18,28 +18,22 @@ load_dotenv()
 
 auth_token = os.getenv("MCP_AUTH_TOKEN")
 if not auth_token:
-    raise ValueError(
-        "MCP_AUTH_TOKEN environment variable is required. "
-        "Please set it to a cryptographically secure token."
-    )
+  raise ValueError("MCP_AUTH_TOKEN environment variable is required. "
+                   "Please set it to a cryptographically secure token.")
 
-auth = StaticTokenVerifier(
-    tokens={
-        auth_token: {
-            "client_id": "hello-world-client",
-            "scopes": ["read", "write"]
-        }
+auth = StaticTokenVerifier(tokens={
+    auth_token: {
+        "client_id": "hello-world-client",
+        "scopes": ["read", "write"]
     }
-)
+})
 
-mcp = FastMCP(
-    name="Hello World MCP Server",
-    auth=auth
-)
+mcp = FastMCP(name="Hello World MCP Server", auth=auth)
+
 
 @mcp.tool()
 async def hello_world(name: str = "World") -> str:
-    """
+  """
     Returns a friendly greeting message.
     
     Args:
@@ -48,23 +42,25 @@ async def hello_world(name: str = "World") -> str:
     Returns:
         A personalized greeting message
     """
-    return f"Hello, {name}! Welcome to FastMCP 🚀"
+  return f"Hello, {name}! Welcome to FastMCP 🚀"
+
 
 @mcp.custom_route("/health", methods=["GET"])
 async def health_check(request):
-    """Health check endpoint for monitoring"""
-    return JSONResponse({
-        "status": "healthy",
-        "service": "hello-world-mcp-server",
-        "version": "1.0.0"
-    })
+  """Health check endpoint for monitoring"""
+  return JSONResponse({
+      "status": "healthy",
+      "service": "hello-world-mcp-server",
+      "version": "1.0.0"
+  })
+
 
 @mcp.custom_route("/", methods=["GET"])
 async def welcome(request):
-    """Welcome page with server information"""
-    from starlette.responses import HTMLResponse
-    
-    html_content = """
+  """Welcome page with server information"""
+  from starlette.responses import HTMLResponse
+
+  html_content = """
     <!DOCTYPE html>
     <html>
     <head>
@@ -124,12 +120,8 @@ async def welcome(request):
     </body>
     </html>
     """
-    return HTMLResponse(content=html_content)
+  return HTMLResponse(content=html_content)
+
 
 if __name__ == "__main__":
-    mcp.run(
-        transport="http",
-        host="0.0.0.0",
-        port=5000,
-        path="/mcp"
-    )
+  mcp.run(transport="http", host="0.0.0.0", port=80, path="/mcp")
