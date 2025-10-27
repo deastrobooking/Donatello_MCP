@@ -103,14 +103,14 @@ async def welcome(request):
             <p class="info">Welcome! This is a Model Context Protocol (MCP) server built with FastMCP.</p>
             
             <h2>MCP Endpoint</h2>
-            <div class="endpoint">http://localhost:8000/mcp</div>
+            <div class="endpoint">http://localhost/mcp</div>
             <p class="info">Connect your MCP client to this endpoint with bearer token authentication.</p>
             
             <h2>Available Tools</h2>
             <p class="info"><strong>hello_world</strong> - Returns a friendly greeting message</p>
             
             <h2>Other Endpoints</h2>
-            <div class="endpoint">http://localhost:8000/health</div>
+            <div class="endpoint">http://localhost/health</div>
             <p class="info">Health check endpoint for monitoring server status</p>
             
             <h2>Resources</h2>
