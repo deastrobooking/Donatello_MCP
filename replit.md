@@ -1,4 +1,4 @@
-# Hello World MCP Server
+# Replit MCP Server
 
 ## Overview
 

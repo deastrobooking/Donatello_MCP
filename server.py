@@ -23,12 +23,12 @@ if not auth_token:
 
 auth = StaticTokenVerifier(tokens={
     auth_token: {
-        "client_id": "hello-world-client",
+        "client_id": "replit-client",
         "scopes": ["read", "write"]
     }
 })
 
-mcp = FastMCP(name="Hello World MCP Server", auth=auth)
+mcp = FastMCP(name="Replit MCP Server", auth=auth)
 
 
 @mcp.tool()
@@ -62,7 +62,7 @@ async def get_server_info() -> dict:
     Learn more: https://gofastmcp.com/servers/resources
     """
   return {
-      "name": "Hello World MCP Server",
+      "name": "Replit MCP Server",
       "version": "1.0.0",
       "features": ["tools", "resources", "prompts"],
       "status": "operational"
@@ -112,7 +112,7 @@ async def health_check(request):
   """Health check endpoint for monitoring"""
   return JSONResponse({
       "status": "healthy",
-      "service": "hello-world-mcp-server",
+      "service": "replit-mcp-server",
       "version": "1.0.0"
   })
 
