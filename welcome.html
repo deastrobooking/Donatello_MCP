@@ -90,11 +90,36 @@
         .note strong {
             color: #664d03;
         }
+        .warning {
+            background: #ffe5e5;
+            border-left: 3px solid #dc3545;
+            padding: 12px;
+            margin: 16px 0;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: #721c24;
+        }
+        .warning strong {
+            color: #5a1419;
+        }
+        .warning a {
+            color: #004085;
+            border-bottom-color: #004085;
+        }
+        .warning a:hover {
+            border-bottom-color: #002752;
+        }
     </style>
 </head>
 <body>
     <h1>Replit MCP Server</h1>
     <p>Model Context Protocol server built with FastMCP.</p>
+    
+    <div class="warning">
+        <strong>Security Warning:</strong> This server uses static token verification, which should NOT be used in critical or production environments. 
+        Static tokens can be compromised and do not provide adequate security for sensitive applications. 
+        <a href="https://gofastmcp.com/servers/auth/token-verification#static-token-verification" target="_blank">Learn more about secure token verification methods</a>.
+    </div>
     
     <h2>MCP Endpoint</h2>
     <div class="endpoint-container">
