@@ -59,82 +59,10 @@ async def health_check(request):
 async def welcome(request):
   """Welcome page with server information"""
   from starlette.responses import HTMLResponse
+  from pathlib import Path
 
-  html_content = """
-    <!DOCTYPE html>
-    <html>
-    <head>
-        <title>Hello World MCP Server</title>
-        <style>
-            body {
-                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-                max-width: 600px;
-                margin: 0 auto;
-                padding: 60px 20px;
-                background: #fafafa;
-                min-height: 100vh;
-                color: #1a1a1a;
-            }
-            h1 { 
-                margin: 0 0 8px 0; 
-                font-size: 1.8em; 
-                font-weight: 500;
-                letter-spacing: -0.02em;
-                color: #000;
-            }
-            h2 { 
-                font-size: 0.85em; 
-                font-weight: 500; 
-                text-transform: uppercase; 
-                letter-spacing: 0.1em; 
-                color: #666;
-                margin: 32px 0 8px 0;
-            }
-            p { 
-                margin: 8px 0; 
-                color: #444; 
-                line-height: 1.5;
-            }
-            .endpoint {
-                background: #f0f0f0;
-                padding: 10px 12px;
-                border-radius: 6px;
-                margin: 8px 0;
-                font-family: 'SF Mono', Monaco, 'Courier New', monospace;
-                font-size: 0.9em;
-                color: #2a2a2a;
-            }
-            a { 
-                color: #1a1a1a; 
-                text-decoration: none; 
-                border-bottom: 1px solid #ccc;
-            }
-            a:hover { 
-                border-bottom-color: #666;
-            }
-        </style>
-    </head>
-    <body>
-        <h1>Hello World MCP Server</h1>
-        <p>Model Context Protocol server built with FastMCP.</p>
-        
-        <h2>MCP Endpoint</h2>
-        <div class="endpoint">http://localhost/mcp</div>
-        
-        <h2>Available Tools</h2>
-        <p><strong>hello_world</strong> — Returns a friendly greeting message</p>
-        
-        <h2>Health Check</h2>
-        <div class="endpoint">http://localhost/health</div>
-        
-        <h2>Resources</h2>
-        <p>
-            <a href="https://gofastmcp.com/" target="_blank">FastMCP Docs</a> • 
-            <a href="https://modelcontextprotocol.io/" target="_blank">MCP Spec</a>
-        </p>
-    </body>
-    </html>
-    """
+  html_path = Path(__file__).parent / "welcome.html"
+  html_content = html_path.read_text()
   return HTMLResponse(content=html_content)
 
 
