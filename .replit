@@ -27,19 +27,26 @@ outputType = "webview"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "uvicorn app:app --host 0.0.0.0 --port 80"
-waitForPort = 80
+args = "uvicorn main:app --host 0.0.0.0 --port 5000"
+waitForPort = 5000
 
 [[ports]]
 localPort = 80
 externalPort = 80
 
 [[ports]]
+localPort = 5000
+externalPort = 80
+
+[[ports]]
 localPort = 8000
+
+[[ports]]
+localPort = 38319
 
 [[ports]]
 localPort = 39695
 
 [deployment]
-run = ["sh", "-c", "uvicorn app:app --host 0.0.0.0 --port 8000"]
-deploymentTarget = "gce"
+run = ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "5000"]
+deploymentTarget = "autoscale"

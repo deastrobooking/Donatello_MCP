@@ -32,9 +32,7 @@ Preferred communication style: Simple, everyday language.
 ### Server Framework
 - **FastMCP 2.0**: Core framework for building MCP-compliant servers with built-in HTTP transport and tool registration
 - **ASGI Application Pattern**: Uses Starlette/FastAPI-compatible ASGI app structure for production deployment
-- **Dual Entry Points**: 
-  - `app.py` - ASGI application for Uvicorn deployment (production)
-  - `server.py` - Direct server module (development/testing)
+- **Entry Point**: `main.py` - ASGI application for Uvicorn deployment
 
 ### Authentication & Security
 - **Bearer Token Authentication**: Implements StaticTokenVerifier from FastMCP's JWT auth providers
