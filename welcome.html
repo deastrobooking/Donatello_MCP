@@ -49,6 +49,18 @@
         a:hover { 
             border-bottom-color: #666;
         }
+        .note {
+            background: #fff3cd;
+            border-left: 3px solid #ffc107;
+            padding: 12px;
+            margin: 16px 0;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: #856404;
+        }
+        .note strong {
+            color: #664d03;
+        }
     </style>
 </head>
 <body>
@@ -56,15 +68,28 @@
     <p>Model Context Protocol server built with FastMCP.</p>
     
     <h2>MCP Endpoint</h2>
-    <div class="endpoint">http://localhost/mcp</div>
+    <div class="endpoint">{{MCP_URL}}</div>
+    <div class="note">
+        <strong>Development URL:</strong> This endpoint uses your development environment URL. 
+        When deploying to production, update your MCP client configuration with the production URL.
+    </div>
     
     <h2>Available Tools</h2>
     <p><strong>hello_world</strong> — Returns a friendly greeting message</p>
-    
-    <h2>Health Check</h2>
-    <div class="endpoint">http://localhost/health</div>
+    <p><strong>calculate_sum</strong> — Calculates the sum of a list of numbers</p>
     
     <h2>Resources</h2>
+    <p><strong>data://server-info</strong> — Server configuration and status</p>
+    <p><strong>data://config/{key}</strong> — Dynamic configuration values</p>
+    
+    <h2>Prompts</h2>
+    <p><strong>code_review_prompt</strong> — Generates code review requests</p>
+    <p><strong>summarize_prompt</strong> — Generates summarization requests</p>
+    
+    <h2>Health Check</h2>
+    <div class="endpoint">{{HEALTH_URL}}</div>
+    
+    <h2>Documentation</h2>
     <p>
         <a href="https://gofastmcp.com/" target="_blank">FastMCP Docs</a> • 
         <a href="https://modelcontextprotocol.io/" target="_blank">MCP Spec</a>
