@@ -32,14 +32,43 @@
             color: #444; 
             line-height: 1.5;
         }
+        .endpoint-container {
+            position: relative;
+            margin: 8px 0;
+        }
         .endpoint {
             background: #f0f0f0;
             padding: 10px 12px;
+            padding-right: 80px;
             border-radius: 6px;
-            margin: 8px 0;
             font-family: 'SF Mono', Monaco, 'Courier New', monospace;
             font-size: 0.9em;
             color: #2a2a2a;
+            word-break: break-all;
+        }
+        .copy-btn {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: #007aff;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+        .copy-btn:hover {
+            background: #0051d5;
+        }
+        .copy-btn:active {
+            background: #003da3;
+        }
+        .copy-btn.copied {
+            background: #28a745;
         }
         a { 
             color: #1a1a1a; 
@@ -68,7 +97,10 @@
     <p>Model Context Protocol server built with FastMCP.</p>
     
     <h2>MCP Endpoint</h2>
-    <div class="endpoint">{{MCP_URL}}</div>
+    <div class="endpoint-container">
+        <div class="endpoint" id="mcp-url">{{MCP_URL}}</div>
+        <button class="copy-btn" onclick="copyToClipboard('mcp-url', this)">Copy</button>
+    </div>
     <div class="note">
         <strong>Development URL:</strong> This endpoint uses your development environment URL. 
         When deploying to production, update your MCP client configuration with the production URL.
@@ -87,12 +119,39 @@
     <p><strong>summarize_prompt</strong> — Generates summarization requests</p>
     
     <h2>Health Check</h2>
-    <div class="endpoint">{{HEALTH_URL}}</div>
+    <div class="endpoint-container">
+        <div class="endpoint" id="health-url">{{HEALTH_URL}}</div>
+        <button class="copy-btn" onclick="copyToClipboard('health-url', this)">Copy</button>
+    </div>
     
     <h2>Documentation</h2>
     <p>
         <a href="https://gofastmcp.com/" target="_blank">FastMCP Docs</a> • 
         <a href="https://modelcontextprotocol.io/" target="_blank">MCP Spec</a>
     </p>
+
+    <script>
+        function copyToClipboard(elementId, button) {
+            const element = document.getElementById(elementId);
+            const text = element.textContent;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                const originalText = button.textContent;
+                button.textContent = 'Copied!';
+                button.classList.add('copied');
+                
+                setTimeout(() => {
+                    button.textContent = originalText;
+                    button.classList.remove('copied');
+                }, 2000);
+            }).catch(err => {
+                console.error('Failed to copy:', err);
+                button.textContent = 'Error';
+                setTimeout(() => {
+                    button.textContent = 'Copy';
+                }, 2000);
+            });
+        }
+    </script>
 </body>
 </html>
