@@ -39,7 +39,7 @@ Preferred communication style: Simple, everyday language.
 ### Authentication & Security
 - **Bearer Token Authentication**: Implements StaticTokenVerifier from FastMCP's JWT auth providers
 - **Token-Based Authorization**: Each token maps to a client_id with specific scopes (read/write)
-- **Environment-Based Secrets**: Authentication tokens stored in environment variables (`MCP_AUTH_TOKEN`), never hardcoded
+- **Environment-Based Secrets**: Authentication tokens stored in environment variables (`SESSION_SECRET`), never hardcoded
 - **Cryptographic Token Generation**: Recommends using `secrets.token_hex(32)` for secure token creation
 
 ### MCP Protocol Implementation

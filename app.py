@@ -13,11 +13,11 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-auth_token = os.getenv("MCP_AUTH_TOKEN")
+auth_token = os.getenv("SESSION_SECRET")
 
 if not auth_token:
     raise ValueError(
-        "MCP_AUTH_TOKEN environment variable is required. "
+        "SESSION_SECRET environment variable is required. "
         "Please set it to a cryptographically secure token."
     )
 
