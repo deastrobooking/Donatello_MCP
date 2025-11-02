@@ -165,6 +165,4 @@ Use the strategy to **emit** data for training or to fuzz APIs with invariants.
 * Simulate ESS dispatch under TOU tariffs to label “charge/discharge/idle.”
 * Combine with **Faker** customer metadata + electrical panel constraints for end-to-end synthetic projects.
 
----
 
-If you tell me your target domain (tabular/time-series/text/etc.), constraints, and why you need synthetic data (class balancing, privacy, pretraining, robustness), I’ll sketch a tailored recipe and a ready-to-run script.
