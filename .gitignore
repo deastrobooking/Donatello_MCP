@@ -31,3 +31,16 @@ Thumbs.db
 .config/
 .cache/
 .upm/
+
+# Data files and datasets
+data/
+*.parquet
+*.jsonl
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.gif
+
+# Logs
+*.log

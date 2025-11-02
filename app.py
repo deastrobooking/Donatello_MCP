@@ -10,6 +10,10 @@ from fastmcp import FastMCP
 from fastmcp.server.auth.providers.jwt import StaticTokenVerifier
 from starlette.responses import JSONResponse
 from dotenv import load_dotenv
+import json
+
+from src.processors.pipeline import DataPipeline
+from src.storage.dataset_storage import DatasetStorage
 
 load_dotenv()
 
@@ -31,30 +35,159 @@ auth = StaticTokenVerifier(
 )
 
 mcp = FastMCP(
-    name="Replit MCP Server",
+    name="Dataset Scraper MCP Server",
     auth=auth
 )
 
+# Initialize pipeline and storage
+pipeline = DataPipeline()
+storage = DatasetStorage()
+
 @mcp.tool()
-async def hello_world(name: str = "World") -> str:
+async def scrape_github_repository(
+    repo_name: str,
+    verify_with_llm: bool = False,
+    save_for_review: bool = True
+) -> str:
     """
-    Returns a friendly greeting message.
+    Scrape a GitHub repository and create a dataset.
     
-    Use tools to perform actions and computations for the LLM.
-    Learn more: https://gofastmcp.com/servers/tools
+    Args:
+        repo_name: Repository name in format 'owner/repo' (e.g., 'python/cpython')
+        verify_with_llm: Use LLM to verify data quality (requires LLM_API_KEY)
+        save_for_review: Save to review directory for approval before finalizing
+        
+    Returns:
+        JSON string with processing results and file paths
     """
-    return f"Hello, {name}! Welcome to FastMCP 🚀"
+    result = await pipeline.process_github_repo(
+        repo_name,
+        verify_with_llm=verify_with_llm,
+        save_for_review=save_for_review
+    )
+    return json.dumps(result, indent=2)
 
 
 @mcp.tool()
-async def calculate_sum(numbers: list[int]) -> int:
+async def search_arxiv_papers(
+    query: str,
+    max_results: int = 10,
+    download_pdfs: bool = False,
+    verify_with_llm: bool = False,
+    save_for_review: bool = True
+) -> str:
     """
-    Calculates the sum of a list of numbers.
+    Search and scrape Arxiv papers to create a dataset.
     
-    Tools can accept complex types like lists and dicts.
-    Learn more: https://gofastmcp.com/servers/tools
+    Args:
+        query: Search query for Arxiv papers
+        max_results: Maximum number of papers to retrieve (1-50)
+        download_pdfs: Whether to download and parse PDFs
+        verify_with_llm: Use LLM to verify data quality (requires LLM_API_KEY)
+        save_for_review: Save to review directory for approval before finalizing
+        
+    Returns:
+        JSON string with processing results and file paths
     """
-    return sum(numbers)
+    result = await pipeline.process_arxiv_papers(
+        query,
+        max_results=min(max_results, 50),
+        download_pdfs=download_pdfs,
+        verify_with_llm=verify_with_llm,
+        save_for_review=save_for_review
+    )
+    return json.dumps(result, indent=2)
+
+
+@mcp.tool()
+async def process_custom_files(
+    file_paths: list[str],
+    dataset_name: str,
+    verify_with_llm: bool = False,
+    save_for_review: bool = True
+) -> str:
+    """
+    Process custom PDF or image files into a dataset.
+    
+    Args:
+        file_paths: List of file paths to process (PDFs or images)
+        dataset_name: Name for the resulting dataset
+        verify_with_llm: Use LLM to verify data quality (requires LLM_API_KEY)
+        save_for_review: Save to review directory for approval before finalizing
+        
+    Returns:
+        JSON string with processing results and file paths
+    """
+    result = await pipeline.process_custom_files(
+        file_paths,
+        dataset_name,
+        verify_with_llm=verify_with_llm,
+        save_for_review=save_for_review
+    )
+    return json.dumps(result, indent=2)
+
+
+@mcp.tool()
+async def list_pending_reviews() -> str:
+    """
+    List all datasets pending review and approval.
+    
+    Returns:
+        JSON string with list of pending datasets
+    """
+    pending = storage.list_pending_reviews()
+    return json.dumps(pending, indent=2)
+
+
+@mcp.tool()
+async def approve_dataset(
+    review_file: str,
+    save_format: str = "both"
+) -> str:
+    """
+    Approve a dataset and save it to final storage.
+    
+    Args:
+        review_file: Path to the review file to approve
+        save_format: Format to save ('parquet', 'jsonl', or 'both')
+        
+    Returns:
+        JSON string with saved file paths
+    """
+    result = storage.approve_dataset(review_file, save_format)
+    return json.dumps(result, indent=2)
+
+
+@mcp.tool()
+async def get_dataset_info(dataset_path: str) -> str:
+    """
+    Get information about a stored dataset.
+    
+    Args:
+        dataset_path: Path to the dataset file (Parquet or JSONL)
+        
+    Returns:
+        JSON string with dataset statistics
+    """
+    try:
+        if dataset_path.endswith('.parquet'):
+            data = storage.load_from_parquet(dataset_path)
+        elif dataset_path.endswith('.jsonl'):
+            data = storage.load_from_jsonl(dataset_path)
+        else:
+            return json.dumps({"error": "Unsupported file format"})
+        
+        # Calculate statistics
+        info = {
+            "path": dataset_path,
+            "num_items": len(data),
+            "sample_item": data[0] if data else None,
+            "fields": list(data[0].keys()) if data else []
+        }
+        
+        return json.dumps(info, indent=2)
+    except Exception as e:
+        return json.dumps({"error": str(e)})
 
 
 @mcp.resource("data://server-info")
@@ -66,9 +199,18 @@ async def get_server_info() -> dict:
     Learn more: https://gofastmcp.com/servers/resources
     """
     return {
-        "name": "Replit MCP Server",
-        "version": "1.0.0",
-        "features": ["tools", "resources", "prompts"],
+        "name": "Dataset Scraper MCP Server",
+        "version": "2.0.0",
+        "features": [
+            "github_scraping",
+            "arxiv_scraping",
+            "pdf_parsing",
+            "image_parsing",
+            "llm_verification",
+            "dataset_storage",
+            "review_system"
+        ],
+        "supported_formats": ["parquet", "jsonl"],
         "status": "operational"
     }
 
@@ -116,8 +258,16 @@ async def health_check(request):
     """Health check endpoint for monitoring"""
     return JSONResponse({
         "status": "healthy",
-        "service": "replit-mcp-server",
-        "version": "1.0.0"
+        "service": "dataset-scraper-mcp-server",
+        "version": "2.0.0",
+        "features": [
+            "github_scraping",
+            "arxiv_scraping",
+            "pdf_parsing",
+            "image_parsing",
+            "llm_verification",
+            "dataset_storage"
+        ]
     })
 
 @mcp.custom_route("/", methods=["GET"])
