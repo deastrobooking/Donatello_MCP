@@ -28,7 +28,18 @@ class Settings(BaseSettings):
 
     # External APIs
     GITHUB_TOKEN: str = os.getenv("GITHUB_TOKEN", "")
-    LLM_API_KEY: str = os.getenv("LLM_API_KEY", "")
+    
+    # LLM API Keys
+    OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
+    PERPLEXITY_API_KEY: str = os.getenv("PERPLEXITY_API_KEY", "")
+    GROK_API_KEY: str = os.getenv("GROK_API_KEY", "")
+    GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
+    
+    # Arxiv (no key needed but added for consistency)
+    ARXIV_ENABLED: bool = True
+    
+    # Default LLM provider
+    DEFAULT_LLM_PROVIDER: str = os.getenv("DEFAULT_LLM_PROVIDER", "openai")
 
     # CORS settings - allow all localhost ports for development
     CORS_ORIGINS: list = [

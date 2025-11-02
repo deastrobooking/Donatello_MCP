@@ -8,8 +8,8 @@ from backend.config import settings
 from backend.database.connection import init_db, get_db
 from backend.api import auth, datasets, jobs, vector_search
 from backend.websocket.routes import router as websocket_router
-from src.tier1.web_search import WebSearchService, search_web, navigate_to
-from src.tier1.filesystem import FilesystemService, read_file, write_file, list_directory
+from src.tier1.web_search import WebSearchService
+from src.tier1.filesystem import FilesystemService
 from src.tier1.code_exec import CodeExecutionService
 from pydantic import BaseModel
 from typing import Optional, Dict, Any
@@ -124,7 +124,7 @@ async def execute_code_tool(request: ExecuteCodeRequest):
     return result
 
 # New Tool endpoints for frontend integration
-@app.post("/tools/search_web")
+@app.post("/tools/search_web_authenticated")
 async def tool_search_web(
     request: SearchRequest,
     current_user: User = Depends(get_current_user),
@@ -132,7 +132,7 @@ async def tool_search_web(
 ) -> Dict[str, Any]:
     """Search the web and save to history"""
     try:
-        result = await search_web(request.query)
+        result = await web_search_service.search_web(request.query, max_results=5)
 
         # Save to search history
         from backend.models.search import SearchHistory
@@ -140,7 +140,7 @@ async def tool_search_web(
             user_id=current_user.id,
             query=request.query,
             search_type="web_search",
-            results=result
+            results={"results": result}
         )
         db.add(search_record)
         db.commit()
@@ -150,7 +150,7 @@ async def tool_search_web(
         db.rollback()
         return {"success": False, "error": str(e)}
 
-@app.post("/tools/navigate_to")
+@app.post("/tools/navigate_to_authenticated")
 async def tool_navigate_to(
     request: NavigateRequest,
     current_user: User = Depends(get_current_user),
@@ -158,7 +158,7 @@ async def tool_navigate_to(
 ) -> Dict[str, Any]:
     """Navigate to a URL and get its content, save to history"""
     try:
-        result = await navigate_to(request.url)
+        result = await web_search_service.navigate_to(request.url)
 
         # Save to search history
         from backend.models.search import SearchHistory
@@ -176,20 +176,20 @@ async def tool_navigate_to(
         db.rollback()
         return {"success": False, "error": str(e)}
 
-@app.post("/tools/read_file")
+@app.post("/tools/read_file_authenticated")
 async def tool_read_file(request: FileReadRequest, current_user: User = Depends(get_current_user)) -> Dict[str, Any]:
     """Read a file"""
     try:
-        result = await read_file(request.path)
+        result = filesystem_service.read_file(request.path)
         return {"success": True, "result": result}
     except Exception as e:
         return {"success": False, "error": str(e)}
 
-@app.post("/tools/write_file")
+@app.post("/tools/write_file_authenticated")
 async def tool_write_file(request: FileWriteRequest, current_user: User = Depends(get_current_user)) -> Dict[str, Any]:
     """Write to a file"""
     try:
-        result = await write_file(request.path, request.content)
+        result = filesystem_service.write_file(request.path, request.content)
         return {"success": True, "result": result}
     except Exception as e:
         return {"success": False, "error": str(e)}
@@ -260,6 +260,46 @@ async def root():
 async def health_check():
     """Health check endpoint"""
     return {"status": "healthy"}
+
+
+@app.get("/api/v1/llm/providers")
+async def get_llm_providers():
+    """Get available LLM providers and their status"""
+    from backend.services.llm_service import llm_service
+    
+    available = llm_service.get_available_providers()
+    return {
+        "available_providers": available,
+        "default_provider": llm_service.default_provider,
+        "providers": {
+            "openai": {
+                "available": llm_service.is_available("openai"),
+                "models": {
+                    "embedding": "text-embedding-3-small",
+                    "chat": "gpt-4o-mini"
+                }
+            },
+            "perplexity": {
+                "available": llm_service.is_available("perplexity"),
+                "models": {
+                    "chat": "llama-3.1-sonar-small-128k-online"
+                }
+            },
+            "grok": {
+                "available": llm_service.is_available("grok"),
+                "models": {
+                    "chat": "grok-beta"
+                }
+            },
+            "gemini": {
+                "available": llm_service.is_available("gemini"),
+                "models": {
+                    "embedding": "embedding-001",
+                    "chat": "gemini-pro"
+                }
+            }
+        }
+    }
 
 
 if __name__ == "__main__":

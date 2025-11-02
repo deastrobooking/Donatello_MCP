@@ -1,9 +1,10 @@
+
 """
-LLM service for embeddings and compliance checking
+LLM service for embeddings and compliance checking with multiple providers
 """
 import os
 from typing import List, Dict, Any, Optional
-import openai
+import httpx
 import tiktoken
 from backend.config import settings
 
@@ -12,62 +13,325 @@ class LLMService:
     """Service for LLM operations: embeddings, compliance checks, semantic search"""
     
     def __init__(self):
-        self.api_key = settings.LLM_API_KEY or os.getenv("LLM_API_KEY")
-        if self.api_key:
-            openai.api_key = self.api_key
-        self.embedding_model = "text-embedding-3-small"
-        self.chat_model = "gpt-4o-mini"
-        self.embedding_dimensions = 1536
+        # Initialize API keys for all providers
+        self.openai_key = settings.OPENAI_API_KEY or os.getenv("OPENAI_API_KEY")
+        self.perplexity_key = settings.PERPLEXITY_API_KEY or os.getenv("PERPLEXITY_API_KEY")
+        self.grok_key = settings.GROK_API_KEY or os.getenv("GROK_API_KEY")
+        self.gemini_key = settings.GEMINI_API_KEY or os.getenv("GEMINI_API_KEY")
+        
+        # Default provider
+        self.default_provider = settings.DEFAULT_LLM_PROVIDER
+        
+        # Model configurations
+        self.models = {
+            "openai": {
+                "embedding": "text-embedding-3-small",
+                "chat": "gpt-4o-mini",
+                "api_url": "https://api.openai.com/v1",
+                "dimensions": 1536
+            },
+            "perplexity": {
+                "chat": "llama-3.1-sonar-small-128k-online",
+                "api_url": "https://api.perplexity.ai",
+            },
+            "grok": {
+                "chat": "grok-beta",
+                "api_url": "https://api.x.ai/v1",
+            },
+            "gemini": {
+                "chat": "gemini-pro",
+                "embedding": "embedding-001",
+                "api_url": "https://generativelanguage.googleapis.com/v1beta",
+            }
+        }
     
-    def is_available(self) -> bool:
-        """Check if LLM service is configured"""
-        return bool(self.api_key)
+    def is_available(self, provider: Optional[str] = None) -> bool:
+        """Check if LLM service is configured for a specific provider"""
+        if provider is None:
+            provider = self.default_provider
+        
+        key_map = {
+            "openai": self.openai_key,
+            "perplexity": self.perplexity_key,
+            "grok": self.grok_key,
+            "gemini": self.gemini_key
+        }
+        
+        return bool(key_map.get(provider))
     
-    async def generate_embedding(self, text: str) -> List[float]:
+    def get_available_providers(self) -> List[str]:
+        """Get list of available LLM providers"""
+        providers = []
+        if self.openai_key:
+            providers.append("openai")
+        if self.perplexity_key:
+            providers.append("perplexity")
+        if self.grok_key:
+            providers.append("grok")
+        if self.gemini_key:
+            providers.append("gemini")
+        return providers
+    
+    async def generate_embedding(self, text: str, provider: str = "openai") -> List[float]:
         """Generate vector embedding for text"""
-        if not self.is_available():
-            raise ValueError("LLM API key not configured")
+        if not self.is_available(provider):
+            raise ValueError(f"LLM API key not configured for {provider}")
         
+        if provider == "openai":
+            return await self._openai_embedding(text)
+        elif provider == "gemini":
+            return await self._gemini_embedding(text)
+        else:
+            raise ValueError(f"Embeddings not supported for {provider}")
+    
+    async def _openai_embedding(self, text: str) -> List[float]:
+        """Generate OpenAI embedding"""
         try:
-            response = await openai.embeddings.acreate(
-                model=self.embedding_model,
-                input=text
-            )
-            return response.data[0].embedding
+            async with httpx.AsyncClient() as client:
+                response = await client.post(
+                    f"{self.models['openai']['api_url']}/embeddings",
+                    headers={
+                        "Authorization": f"Bearer {self.openai_key}",
+                        "Content-Type": "application/json"
+                    },
+                    json={
+                        "model": self.models['openai']['embedding'],
+                        "input": text
+                    },
+                    timeout=30.0
+                )
+                response.raise_for_status()
+                return response.json()['data'][0]['embedding']
         except Exception as e:
-            print(f"Error generating embedding: {e}")
+            print(f"Error generating OpenAI embedding: {e}")
             raise
     
-    async def batch_generate_embeddings(self, texts: List[str]) -> List[List[float]]:
-        """Generate embeddings for multiple texts in batch"""
-        if not self.is_available():
-            raise ValueError("LLM API key not configured")
-        
+    async def _gemini_embedding(self, text: str) -> List[float]:
+        """Generate Gemini embedding"""
         try:
-            response = await openai.embeddings.acreate(
-                model=self.embedding_model,
-                input=texts
-            )
-            return [item.embedding for item in response.data]
+            async with httpx.AsyncClient() as client:
+                response = await client.post(
+                    f"{self.models['gemini']['api_url']}/models/{self.models['gemini']['embedding']}:embedContent",
+                    headers={
+                        "Content-Type": "application/json",
+                        "x-goog-api-key": self.gemini_key
+                    },
+                    json={
+                        "content": {
+                            "parts": [{"text": text}]
+                        }
+                    },
+                    timeout=30.0
+                )
+                response.raise_for_status()
+                return response.json()['embedding']['values']
         except Exception as e:
-            print(f"Error generating batch embeddings: {e}")
+            print(f"Error generating Gemini embedding: {e}")
             raise
+    
+    async def batch_generate_embeddings(self, texts: List[str], provider: str = "openai") -> List[List[float]]:
+        """Generate embeddings for multiple texts in batch"""
+        if not self.is_available(provider):
+            raise ValueError(f"LLM API key not configured for {provider}")
+        
+        if provider == "openai":
+            try:
+                async with httpx.AsyncClient() as client:
+                    response = await client.post(
+                        f"{self.models['openai']['api_url']}/embeddings",
+                        headers={
+                            "Authorization": f"Bearer {self.openai_key}",
+                            "Content-Type": "application/json"
+                        },
+                        json={
+                            "model": self.models['openai']['embedding'],
+                            "input": texts
+                        },
+                        timeout=60.0
+                    )
+                    response.raise_for_status()
+                    return [item['embedding'] for item in response.json()['data']]
+            except Exception as e:
+                print(f"Error generating batch embeddings: {e}")
+                raise
+        else:
+            # For other providers, generate one by one
+            embeddings = []
+            for text in texts:
+                embedding = await self.generate_embedding(text, provider)
+                embeddings.append(embedding)
+            return embeddings
     
     def count_tokens(self, text: str) -> int:
         """Count tokens in text"""
         try:
-            encoding = tiktoken.encoding_for_model(self.embedding_model)
+            encoding = tiktoken.encoding_for_model(self.models['openai']['embedding'])
             return len(encoding.encode(text))
         except Exception:
             # Fallback to rough estimation
             return len(text.split())
+    
+    async def chat_completion(
+        self,
+        messages: List[Dict[str, str]],
+        provider: Optional[str] = None,
+        temperature: float = 0.7,
+        max_tokens: int = 1000
+    ) -> Dict[str, Any]:
+        """
+        Generate chat completion using specified provider
+        
+        Args:
+            messages: List of message dicts with 'role' and 'content'
+            provider: LLM provider to use (defaults to default_provider)
+            temperature: Sampling temperature
+            max_tokens: Maximum tokens in response
+        
+        Returns:
+            Dict with response content and metadata
+        """
+        if provider is None:
+            provider = self.default_provider
+        
+        if not self.is_available(provider):
+            raise ValueError(f"LLM API key not configured for {provider}")
+        
+        if provider == "openai":
+            return await self._openai_chat(messages, temperature, max_tokens)
+        elif provider == "perplexity":
+            return await self._perplexity_chat(messages, temperature, max_tokens)
+        elif provider == "grok":
+            return await self._grok_chat(messages, temperature, max_tokens)
+        elif provider == "gemini":
+            return await self._gemini_chat(messages, temperature, max_tokens)
+        else:
+            raise ValueError(f"Unsupported provider: {provider}")
+    
+    async def _openai_chat(self, messages: List[Dict[str, str]], temperature: float, max_tokens: int) -> Dict[str, Any]:
+        """OpenAI chat completion"""
+        async with httpx.AsyncClient() as client:
+            response = await client.post(
+                f"{self.models['openai']['api_url']}/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {self.openai_key}",
+                    "Content-Type": "application/json"
+                },
+                json={
+                    "model": self.models['openai']['chat'],
+                    "messages": messages,
+                    "temperature": temperature,
+                    "max_tokens": max_tokens
+                },
+                timeout=60.0
+            )
+            response.raise_for_status()
+            data = response.json()
+            return {
+                "content": data['choices'][0]['message']['content'],
+                "provider": "openai",
+                "model": self.models['openai']['chat'],
+                "tokens": {
+                    "prompt": data['usage']['prompt_tokens'],
+                    "completion": data['usage']['completion_tokens'],
+                    "total": data['usage']['total_tokens']
+                }
+            }
+    
+    async def _perplexity_chat(self, messages: List[Dict[str, str]], temperature: float, max_tokens: int) -> Dict[str, Any]:
+        """Perplexity chat completion"""
+        async with httpx.AsyncClient() as client:
+            response = await client.post(
+                f"{self.models['perplexity']['api_url']}/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {self.perplexity_key}",
+                    "Content-Type": "application/json"
+                },
+                json={
+                    "model": self.models['perplexity']['chat'],
+                    "messages": messages,
+                    "temperature": temperature,
+                    "max_tokens": max_tokens
+                },
+                timeout=60.0
+            )
+            response.raise_for_status()
+            data = response.json()
+            return {
+                "content": data['choices'][0]['message']['content'],
+                "provider": "perplexity",
+                "model": self.models['perplexity']['chat'],
+                "tokens": data.get('usage', {})
+            }
+    
+    async def _grok_chat(self, messages: List[Dict[str, str]], temperature: float, max_tokens: int) -> Dict[str, Any]:
+        """Grok chat completion"""
+        async with httpx.AsyncClient() as client:
+            response = await client.post(
+                f"{self.models['grok']['api_url']}/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {self.grok_key}",
+                    "Content-Type": "application/json"
+                },
+                json={
+                    "model": self.models['grok']['chat'],
+                    "messages": messages,
+                    "temperature": temperature,
+                    "max_tokens": max_tokens
+                },
+                timeout=60.0
+            )
+            response.raise_for_status()
+            data = response.json()
+            return {
+                "content": data['choices'][0]['message']['content'],
+                "provider": "grok",
+                "model": self.models['grok']['chat'],
+                "tokens": data.get('usage', {})
+            }
+    
+    async def _gemini_chat(self, messages: List[Dict[str, str]], temperature: float, max_tokens: int) -> Dict[str, Any]:
+        """Gemini chat completion"""
+        # Convert OpenAI format to Gemini format
+        contents = []
+        for msg in messages:
+            role = "user" if msg['role'] == "user" else "model"
+            contents.append({
+                "role": role,
+                "parts": [{"text": msg['content']}]
+            })
+        
+        async with httpx.AsyncClient() as client:
+            response = await client.post(
+                f"{self.models['gemini']['api_url']}/models/{self.models['gemini']['chat']}:generateContent",
+                headers={
+                    "Content-Type": "application/json",
+                    "x-goog-api-key": self.gemini_key
+                },
+                json={
+                    "contents": contents,
+                    "generationConfig": {
+                        "temperature": temperature,
+                        "maxOutputTokens": max_tokens
+                    }
+                },
+                timeout=60.0
+            )
+            response.raise_for_status()
+            data = response.json()
+            return {
+                "content": data['candidates'][0]['content']['parts'][0]['text'],
+                "provider": "gemini",
+                "model": self.models['gemini']['chat'],
+                "tokens": data.get('usageMetadata', {})
+            }
     
     async def check_compliance(
         self,
         content: str,
         check_type: str,
         criteria: Dict[str, Any],
-        context: Optional[List[Dict[str, Any]]] = None
+        context: Optional[List[Dict[str, Any]]] = None,
+        provider: Optional[str] = None
     ) -> Dict[str, Any]:
         """
         LLM-powered compliance check for dataset items
@@ -77,36 +341,31 @@ class LLMService:
             check_type: Type of check ("quality", "format", "content", "licensing")
             criteria: Compliance criteria to check against
             context: Optional similar items for context
+            provider: LLM provider to use
         
         Returns:
             Dict with compliance results
         """
-        if not self.is_available():
-            # Fallback to rule-based checking
+        if provider is None:
+            provider = self.default_provider
+        
+        if not self.is_available(provider):
             return self._fallback_compliance_check(content, check_type, criteria)
         
         try:
-            # Build prompt for compliance checking
             prompt = self._build_compliance_prompt(content, check_type, criteria, context)
             
-            response = await openai.chat.completions.acreate(
-                model=self.chat_model,
+            response = await self.chat_completion(
                 messages=[
                     {"role": "system", "content": "You are a data quality and compliance expert. Analyze the provided content and determine if it meets the specified criteria."},
                     {"role": "user", "content": prompt}
                 ],
+                provider=provider,
                 temperature=0.3,
                 max_tokens=1000
             )
             
-            result = response.choices[0].message.content
-            tokens = {
-                "prompt": response.usage.prompt_tokens,
-                "completion": response.usage.completion_tokens
-            }
-            
-            # Parse LLM response into structured format
-            return self._parse_compliance_response(result, tokens)
+            return self._parse_compliance_response(response['content'], response.get('tokens', {}))
         
         except Exception as e:
             print(f"Error in LLM compliance check: {e}")
@@ -128,7 +387,7 @@ class LLMService:
         
         if context:
             prompt += f"\n**Similar Compliant Items for Reference:**\n"
-            for item in context[:3]:  # Show up to 3 examples
+            for item in context[:3]:
                 prompt += f"- {item.get('content', '')[:200]}...\n"
         
         prompt += "\n**Instructions:**\n"
@@ -184,9 +443,8 @@ class LLMService:
         """Rule-based fallback when LLM is unavailable"""
         issues = []
         recommendations = []
-        score = 0.8  # Default decent score
+        score = 0.8
         
-        # Basic checks
         if not content or len(content.strip()) < 10:
             issues.append("Content is too short or empty")
             recommendations.append("Provide more detailed content")
