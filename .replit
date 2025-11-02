@@ -66,22 +66,7 @@ outputType = "webview"
 localPort = 5000
 externalPort = 80
 
-[[ports]]
-localPort = 8000
-externalPort = 8000
-
-[[ports]]
-localPort = 8001
-externalPort = 8001
-
-[[ports]]
-localPort = 8080
-externalPort = 8080
-
-[[ports]]
-localPort = 33495
-externalPort = 3000
 
 [deployment]
 run = ["sh", "-c", "./start_production.sh"]
-deploymentTarget = "gce"
+deploymentTarget = "autoscale"
