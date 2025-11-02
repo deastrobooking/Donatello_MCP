@@ -1,0 +1,455 @@
+Great idea. Here’s a pragmatic blueprint to build a service that continuously pulls recently updated repos for a given language, categorizes them, and prepares data for AI training using Python (FastAPI + MCP) and a React + TypeScript frontend.
+
+High-level plan
+- Ingestion
+  - Use GitHub’s Search API for repositories: query like language:Python pushed:>=2025-11-01 sort:updated-desc to fetch repos updated recently.
+  - Prefer authenticated requests (Personal Access Token or GitHub App) for higher rate limits. Implement backoff and conditional requests (ETag) to be polite.
+  - Filter by license to ensure you can train on the data (e.g., MIT, Apache-2.0, BSD). Use repo.license.spdx_id.
+- Categorization
+  - Start simple using repo topics, description, README keywords (e.g., frameworks like django, flask, fastapi; application types; domains).
+  - Optional: embeddings clustering with pgvector; label with a zero-shot classifier.
+- Storage
+  - Metadata: Postgres (SQLAlchemy models) or even SQLite for a prototype.
+  - Raw data: Don’t clone everything initially; fetch README and top-N files by size/relevance. If you need full code, use shallow partial clones (git clone --filter=blob:none) and later fetch blobs selectively.
+- API
+  - FastAPI endpoints: /repos/recent, /repos/:id, /categories, /train (async job).
+  - Use a scheduler (APScheduler) or queue (Celery/RQ) for background fetching and training jobs.
+- Frontend (React + TS)
+  - Simple UI to enter a language and timeframe, view recent repos, categories, and kick off training runs.
+- MCP
+  - Wrap your ingestion/categorization endpoints as MCP tools so your model can invoke them (e.g., “fetch recent repos for Go in last 12h”).
+- Compliance and ethics
+  - Respect GitHub API Terms of Service, rate limits, and license terms.
+  - If training on code, you must respect the repository license. Filter by license and store license metadata with your dataset. Include attribution where required.
+
+Below is a minimal working skeleton to get you moving.
+
+Server (FastAPI + async GitHub client + simple categorizer)
+
+```python name=server/app/config.py
+import os
+
+GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")
+GITHUB_API_URL = "https://api.github.com"
+DEFAULT_PER_PAGE = int(os.getenv("GITHUB_PER_PAGE", "30"))
+MAX_PAGES = int(os.getenv("GITHUB_MAX_PAGES", "2"))
+ALLOWED_LICENSES = set(
+    (os.getenv("ALLOWED_LICENSES") or "MIT,Apache-2.0,BSD-2-Clause,BSD-3-Clause,CC0-1.0").split(",")
+)
+```
+
+```python name=server/app/github_client.py
+import asyncio
+import datetime as dt
+from typing import Any, Dict, List, Optional, Tuple
+
+import httpx
+from .config import GITHUB_API_URL, GITHUB_TOKEN, DEFAULT_PER_PAGE, MAX_PAGES
+
+class GitHubRateLimit(Exception):
+    def __init__(self, reset_epoch: int):
+        super().__init__("GitHub rate limit reached")
+        self.reset_epoch = reset_epoch
+
+def _headers(etag: Optional[str] = None) -> Dict[str, str]:
+    h = {
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "language-updates-service/1.0",
+    }
+    if GITHUB_TOKEN:
+        h["Authorization"] = f"Bearer {GITHUB_TOKEN}"
+    if etag:
+        h["If-None-Match"] = etag
+    return h
+
+async def _respect_rate_limit(resp: httpx.Response):
+    # Basic handling: if 403 and remaining is 0, sleep until reset
+    if resp.status_code == 403:
+        remaining = resp.headers.get("X-RateLimit-Remaining")
+        reset = resp.headers.get("X-RateLimit-Reset")
+        if remaining == "0" and reset:
+            reset_epoch = int(reset)
+            now = int(dt.datetime.now(dt.timezone.utc).timestamp())
+            wait = max(0, reset_epoch - now)
+            await asyncio.sleep(wait + 1)
+
+async def search_recent_repos(
+    language: str,
+    since: dt.datetime,
+    per_page: int = DEFAULT_PER_PAGE,
+    max_pages: int = MAX_PAGES,
+    license_whitelist: Optional[set] = None,
+) -> Tuple[List[Dict[str, Any]], Optional[str]]:
+    """
+    Use REST v3 search to list repos updated recently for a language.
+    Query format:
+      q=language:<lang> pushed:>=<iso-date>
+      sort=updated&order=desc
+    """
+    # GitHub search supports pushed qualifier; updated is OK for repositories too.
+    since_iso = since.replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    q = f"language:{language} pushed:>={since_iso}"
+    url = f"{GITHUB_API_URL}/search/repositories"
+    results: List[Dict[str, Any]] = []
+    etag_seen: Optional[str] = None
+
+    async with httpx.AsyncClient(timeout=30) as client:
+        for page in range(1, max_pages + 1):
+            params = {
+                "q": q,
+                "sort": "updated",
+                "order": "desc",
+                "per_page": per_page,
+                "page": page,
+            }
+            resp = await client.get(url, headers=_headers(), params=params)
+            if resp.status_code == 304:
+                # Not modified
+                return results, etag_seen
+            if resp.status_code == 403:
+                await _respect_rate_limit(resp)
+                # retry once after sleep
+                resp = await client.get(url, headers=_headers(), params=params)
+            resp.raise_for_status()
+            etag_seen = resp.headers.get("ETag", etag_seen)
+            payload = resp.json()
+            items = payload.get("items", [])
+            for it in items:
+                if license_whitelist:
+                    lic = (it.get("license") or {}).get("spdx_id") or ""
+                    if lic and lic not in license_whitelist:
+                        continue
+                results.append(
+                    {
+                        "id": it["id"],
+                        "full_name": it["full_name"],
+                        "html_url": it["html_url"],
+                        "description": it.get("description"),
+                        "topics": it.get("topics", []),
+                        "language": it.get("language"),
+                        "stargazers_count": it.get("stargazers_count"),
+                        "pushed_at": it.get("pushed_at"),
+                        "updated_at": it.get("updated_at"),
+                        "license": (it.get("license") or {}).get("spdx_id"),
+                    }
+                )
+            # Stop early if results < per_page (end)
+            if len(items) < per_page:
+                break
+    return results, etag_seen
+
+async def fetch_readme(owner: str, repo: str) -> Optional[str]:
+    url = f"{GITHUB_API_URL}/repos/{owner}/{repo}/readme"
+    async with httpx.AsyncClient(timeout=30) as client:
+        resp = await client.get(url, headers=_headers(), params={"accept": "application/vnd.github.raw"})
+        if resp.status_code == 404:
+            return None
+        if resp.status_code == 403:
+            await _respect_rate_limit(resp)
+            resp = await client.get(url, headers=_headers(), params={"accept": "application/vnd.github.raw"})
+        resp.raise_for_status()
+        # By default this returns JSON metadata unless Accept raw is specified; we used param above
+        try:
+            # Some clients ignore the param; ensure we fetch content_url if needed
+            data = resp.json()
+            if "content" in data:
+                import base64
+                return base64.b64decode(data["content"]).decode("utf-8", errors="ignore")
+            # else fall back to raw content
+            return resp.text
+        except ValueError:
+            return resp.text
+```
+
+```python name=server/app/categorizer.py
+from typing import Dict, List, Optional, Tuple
+import re
+
+FRAMEWORK_KEYWORDS = {
+    "python": {
+        "web": ["django", "flask", "fastapi", "starlette", "tornado", "quart"],
+        "ml": ["pytorch", "tensorflow", "scikit-learn", "xgboost", "lightgbm", "transformers"],
+        "data": ["pandas", "numpy", "polars", "duckdb"],
+        "devtools": ["pytest", "black", "ruff", "mypy", "poetry", "pdm"],
+    },
+    # Extend for other languages: go, js, ts, rust, etc.
+}
+
+def simple_categorize(
+    language: str,
+    topics: List[str],
+    description: Optional[str],
+    readme: Optional[str],
+) -> List[str]:
+    text = " ".join(topics + [description or "", readme or ""]).lower()
+    cats: List[str] = []
+    rules = FRAMEWORK_KEYWORDS.get(language.lower(), {})
+    for group, kws in rules.items():
+        for kw in kws:
+            if re.search(rf"\b{re.escape(kw)}\b", text):
+                if group not in cats:
+                    cats.append(group)
+                break
+    # Fallbacks
+    if not cats and "api" in text:
+        cats.append("api")
+    if not cats and "cli" in text:
+        cats.append("cli")
+    return cats
+```
+
+```python name=server/app/main.py
+from typing import Any, Dict, List, Optional
+import datetime as dt
+from fastapi import FastAPI, Query
+from fastapi.middleware.cors import CORSMiddleware
+
+from .config import ALLOWED_LICENSES
+from .github_client import search_recent_repos, fetch_readme
+from .categorizer import simple_categorize
+
+app = FastAPI(title="Language Updates Service", version="0.1.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # tighten for production
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+@app.get("/healthz")
+async def healthz():
+    return {"ok": True}
+
+@app.get("/repos/recent")
+async def recent_repos(
+    language: str = Query(..., description="Programming language to track"),
+    since_hours: int = Query(24, ge=1, le=168),
+    include_readme: bool = Query(False),
+) -> Dict[str, Any]:
+    since = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=since_hours)
+    repos, _etag = await search_recent_repos(language, since, license_whitelist=ALLOWED_LICENSES)
+    # Optionally fetch readmes and categorize
+    results: List[Dict[str, Any]] = []
+    for r in repos:
+        readme = None
+        if include_readme:
+            owner, repo = r["full_name"].split("/", 1)
+            readme = await fetch_readme(owner, repo)
+        cats = simple_categorize(r.get("language") or language, r.get("topics") or [], r.get("description"), readme)
+        r_out = {**r, "categories": cats}
+        if include_readme:
+            r_out["readme"] = readme
+        results.append(r_out)
+    return {"count": len(results), "items": results}
+```
+
+```txt name=server/requirements.txt
+fastapi==0.115.2
+uvicorn[standard]==0.30.6
+httpx==0.27.2
+```
+
+```bash name=server/run.sh
+#!/usr/bin/env bash
+set -euo pipefail
+export PYTHONUNBUFFERED=1
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+```env name=.env.example
+# Create a fine-grained PAT or use a GitHub App token
+GITHUB_TOKEN=ghp_xxx
+# Optional tuning
+GITHUB_PER_PAGE=30
+GITHUB_MAX_PAGES=2
+ALLOWED_LICENSES=MIT,Apache-2.0,BSD-2-Clause,BSD-3-Clause,CC0-1.0
+```
+
+Frontend (React + TypeScript)
+
+```tsx name=web/src/api.ts
+export type RepoItem = {
+  id: number;
+  full_name: string;
+  html_url: string;
+  description?: string;
+  topics?: string[];
+  language?: string;
+  stargazers_count?: number;
+  pushed_at?: string;
+  updated_at?: string;
+  license?: string;
+  categories?: string[];
+  readme?: string;
+};
+
+export async function fetchRecentRepos(params: {
+  language: string;
+  sinceHours?: number;
+  includeReadme?: boolean;
+  baseUrl?: string; // default http://localhost:8000
+}): Promise<{ count: number; items: RepoItem[] }> {
+  const base = params.baseUrl ?? "http://localhost:8000";
+  const url = new URL(`${base}/repos/recent`);
+  url.searchParams.set("language", params.language);
+  url.searchParams.set("since_hours", String(params.sinceHours ?? 24));
+  url.searchParams.set("include_readme", String(params.includeReadme ?? false));
+  const res = await fetch(url.toString());
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(`Failed: ${res.status} ${txt}`);
+  }
+  return res.json();
+}
+```
+
+```tsx name=web/src/App.tsx
+import { useEffect, useState } from "react";
+import { fetchRecentRepos, RepoItem } from "./api";
+
+export default function App() {
+  const [language, setLanguage] = useState("Python");
+  const [sinceHours, setSinceHours] = useState(24);
+  const [includeReadme, setIncludeReadme] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [repos, setRepos] = useState<RepoItem[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetchRecentRepos({ language, sinceHours, includeReadme });
+      setRepos(res.items);
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <div style={{ padding: 24, fontFamily: "Inter, system-ui, sans-serif" }}>
+      <h1>Recent GitHub Repos by Language</h1>
+      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <label>
+          Language:
+          <input value={language} onChange={(e) => setLanguage(e.target.value)} style={{ marginLeft: 8 }} />
+        </label>
+        <label>
+          Since (hours):
+          <input
+            type="number"
+            min={1}
+            max={168}
+            value={sinceHours}
+            onChange={(e) => setSinceHours(parseInt(e.target.value || "24", 10))}
+            style={{ marginLeft: 8, width: 80 }}
+          />
+        </label>
+        <label>
+          Include README
+          <input type="checkbox" checked={includeReadme} onChange={(e) => setIncludeReadme(e.target.checked)} style={{ marginLeft: 8 }} />
+        </label>
+        <button onClick={load} disabled={loading}>
+          {loading ? "Loading..." : "Refresh"}
+        </button>
+      </div>
+
+      {error && <p style={{ color: "red" }}>{error}</p>}
+
+      <table style={{ marginTop: 16, width: "100%", borderCollapse: "collapse" }}>
+        <thead>
+          <tr>
+            <th align="left">Repo</th>
+            <th align="left">Description</th>
+            <th>Stars</th>
+            <th align="left">Categories</th>
+            <th align="left">Updated</th>
+          </tr>
+        </thead>
+        <tbody>
+          {repos.map((r) => (
+            <tr key={r.id} style={{ borderTop: "1px solid #eee" }}>
+              <td>
+                <a href={r.html_url} target="_blank" rel="noreferrer">{r.full_name}</a>
+              </td>
+              <td>{r.description}</td>
+              <td align="center">{r.stargazers_count ?? ""}</td>
+              <td>{(r.categories || []).join(", ")}</td>
+              <td>{r.updated_at}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+```
+
+```json name=web/package.json
+{
+  "name": "language-updates-web",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 5173"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.5",
+    "@types/react-dom": "^18.3.0",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.10"
+  }
+}
+```
+
+MCP integration
+- Define an MCP tool like fetch_recent_repos(language: string, since_hours?: number, include_readme?: boolean) that calls your FastAPI endpoint.
+- In pythonMCP, register this tool so your model can request fresh data on demand.
+
+Scaling and next steps
+- Rate limits and robustness
+  - Use GitHub App auth for better quotas; spread queries over time per language.
+  - Cache results keyed by query + time bucket; use ETag to avoid counting.
+- Better categorization
+  - Parse README headings; detect frameworks via lockfiles/pyproject.toml.
+  - Add embeddings (e.g., sentence-transformers) and pgvector for semantic grouping.
+- Data for training
+  - Store license file + SPDX; persist commit SHA at capture time for reproducibility.
+  - Only include repos whose licenses permit your intended training use; consider excluding copyleft if that’s your policy.
+  - Consider GitHub Archive (BigQuery) for broader event streams if you need global coverage without scraping.
+- Background jobs
+  - Use APScheduler to periodically refresh per language; enqueue heavy tasks (README fetch, cloning) into Celery/RQ workers.
+
+Run locally
+- Server
+  - python -m venv .venv && source .venv/bin/activate
+  - pip install -r server/requirements.txt
+  - export variables from .env; then bash server/run.sh
+- Web
+  - cd web && npm i && npm run dev
+  - Open http://localhost:5173 and ensure CORS is allowed (in FastAPI it’s set to * for dev).
+
+Notes on compliance
+- Always honor GitHub API ToS and rate limits; avoid scraping HTML.
+- Honor repository license terms for training. Persist license metadata and provide attribution if required by the license.
+- If you intend commercial model training, consult legal counsel on permitted license scopes.
+
+If you want, I can extend this with:
+- A Postgres schema (SQLAlchemy) and migrations
+- A Celery worker to pull readmes and top-N files
+- A more robust categorizer and embedding-based clustering
+- An MCP tool definition in Python that wraps the FastAPI endpoints
