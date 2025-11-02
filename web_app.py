@@ -2,17 +2,20 @@
 FastAPI web application for Donatello MCP
 Provides REST API and WebSocket endpoints for the frontend
 """
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from backend.config import settings
-from backend.database.connection import init_db
+from backend.database.connection import init_db, get_db
 from backend.api import auth, datasets, jobs, vector_search
 from backend.websocket.routes import router as websocket_router
-from src.tier1.web_search import WebSearchService
-from src.tier1.filesystem import FilesystemService
+from src.tier1.web_search import WebSearchService, search_web, navigate_to
+from src.tier1.filesystem import FilesystemService, read_file, write_file, list_directory
 from src.tier1.code_exec import CodeExecutionService
 from pydantic import BaseModel
-from typing import Optional
+from typing import Optional, Dict, Any
+from sqlalchemy.orm import Session
+from backend.models.user import User
+from backend.api.dependencies import get_current_user
 
 # Create FastAPI app
 app = FastAPI(
@@ -34,13 +37,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# Include routers
-app.include_router(auth.router, prefix=f"/api/{settings.API_VERSION}")
-app.include_router(datasets.router, prefix=f"/api/{settings.API_VERSION}")
-app.include_router(jobs.router, prefix=f"/api/{settings.API_VERSION}")
-app.include_router(vector_search.router, prefix=f"/api/{settings.API_VERSION}")
-app.include_router(websocket_router)
 
 # Tier 1 API Schemas
 class SearchWebRequest(BaseModel):
@@ -70,49 +66,175 @@ class ExecuteCodeRequest(BaseModel):
     language: str
     code: str
 
-# Tier 1 API Endpoints
+# Tool request models for the new endpoints
+class SearchRequest(BaseModel):
+    query: str
+
+class NavigateRequest(BaseModel):
+    url: str
+
+class FileReadRequest(BaseModel):
+    path: str
+
+class FileWriteRequest(BaseModel):
+    path: str
+    content: str
+
+# Tier 1 API Endpoints (Existing)
 @app.post("/tools/search_web")
-async def search_web(request: SearchWebRequest):
+async def search_web_tool(request: SearchWebRequest):
     """Search the web using DuckDuckGo"""
     result = await web_search_service.search_web(request.query, request.max_results)
     return {"results": result}
 
 @app.post("/tools/navigate_to")
-async def navigate_to(request: NavigateToRequest):
+async def navigate_to_tool(request: NavigateToRequest):
     """Fetch and parse content from a URL"""
     result = await web_search_service.navigate_to(request.url)
     return result
 
 @app.post("/tools/read_file")
-async def read_file(request: ReadFileRequest):
+async def read_file_tool(request: ReadFileRequest):
     """Read a file from the workspace"""
     result = filesystem_service.read_file(request.path)
     return result
 
 @app.post("/tools/write_file")
-async def write_file(request: WriteFileRequest):
+async def write_file_tool(request: WriteFileRequest):
     """Write content to a file in the workspace"""
     result = filesystem_service.write_file(request.path, request.content)
     return result
 
 @app.post("/tools/list_directory")
-async def list_directory(request: ListDirectoryRequest):
+async def list_directory_tool(request: ListDirectoryRequest):
     """List files and directories"""
     result = filesystem_service.list_directory(request.path, request.recursive)
     return result
 
 @app.post("/tools/search_files")
-async def search_files(request: SearchFilesRequest):
+async def search_files_tool(request: SearchFilesRequest):
     """Search for files containing text"""
     result = filesystem_service.search_files(request.query, request.path, request.file_pattern)
     return result
 
 @app.post("/tools/execute_code")
-async def execute_code(request: ExecuteCodeRequest):
+async def execute_code_tool(request: ExecuteCodeRequest):
     """Execute code in a sandboxed environment"""
     result = await code_exec_service.execute_code(request.language, request.code)
     return result
 
+# New Tool endpoints for frontend integration
+@app.post("/tools/search_web")
+async def tool_search_web(
+    request: SearchRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+) -> Dict[str, Any]:
+    """Search the web and save to history"""
+    try:
+        result = await search_web(request.query)
+
+        # Save to search history
+        from backend.models.search import SearchHistory
+        search_record = SearchHistory(
+            user_id=current_user.id,
+            query=request.query,
+            search_type="web_search",
+            results=result
+        )
+        db.add(search_record)
+        db.commit()
+
+        return {"success": True, "result": result}
+    except Exception as e:
+        db.rollback()
+        return {"success": False, "error": str(e)}
+
+@app.post("/tools/navigate_to")
+async def tool_navigate_to(
+    request: NavigateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+) -> Dict[str, Any]:
+    """Navigate to a URL and get its content, save to history"""
+    try:
+        result = await navigate_to(request.url)
+
+        # Save to search history
+        from backend.models.search import SearchHistory
+        search_record = SearchHistory(
+            user_id=current_user.id,
+            query=request.url,
+            search_type="navigate_to",
+            results=result
+        )
+        db.add(search_record)
+        db.commit()
+
+        return {"success": True, "result": result}
+    except Exception as e:
+        db.rollback()
+        return {"success": False, "error": str(e)}
+
+@app.post("/tools/read_file")
+async def tool_read_file(request: FileReadRequest, current_user: User = Depends(get_current_user)) -> Dict[str, Any]:
+    """Read a file"""
+    try:
+        result = await read_file(request.path)
+        return {"success": True, "result": result}
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+@app.post("/tools/write_file")
+async def tool_write_file(request: FileWriteRequest, current_user: User = Depends(get_current_user)) -> Dict[str, Any]:
+    """Write to a file"""
+    try:
+        result = await write_file(request.path, request.content)
+        return {"success": True, "result": result}
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+# Search history endpoints
+@app.get("/api/v1/search-history")
+async def get_search_history(
+    category: Optional[str] = None,
+    limit: int = 50,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Get search history for the current user, optionally filtered by category"""
+    from backend.models.search import SearchHistory
+
+    query = db.query(SearchHistory).filter(SearchHistory.user_id == current_user.id)
+
+    if category:
+        query = query.filter(SearchHistory.category == category)
+
+    searches = query.order_by(SearchHistory.created_at.desc()).limit(limit).all()
+    return searches
+
+@app.get("/api/v1/search-categories")
+async def get_search_categories(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Get unique search categories for the current user"""
+    from backend.models.search import SearchHistory
+    from sqlalchemy import distinct
+
+    categories = db.query(distinct(SearchHistory.category)).filter(
+        SearchHistory.user_id == current_user.id,
+        SearchHistory.category.isnot(None)
+    ).all()
+
+    return [cat[0] for cat in categories if cat[0]]
+
+# Include routers
+app.include_router(auth.router, prefix=f"/api/{settings.API_VERSION}")
+app.include_router(datasets.router, prefix=f"/api/{settings.API_VERSION}")
+app.include_router(jobs.router, prefix=f"/api/{settings.API_VERSION}")
+app.include_router(vector_search.router, prefix=f"/api/{settings.API_VERSION}")
+app.include_router(websocket_router)
 
 @app.on_event("startup")
 async def startup_event():
