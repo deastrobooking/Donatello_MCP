@@ -19,9 +19,9 @@ class JobStatus(str, enum.Enum):
 
 class JobType(str, enum.Enum):
     """Type of scraping job"""
-    GITHUB_SCRAPE = "github_scrape"
-    ARXIV_SCRAPE = "arxiv_scrape"
-    CUSTOM_PROCESS = "custom_process"
+    SCRAPE_GITHUB = "scrape_github"
+    SCRAPE_ARXIV = "scrape_arxiv"
+    PROCESS_FILES = "process_files"
 
 
 class Job(Base):

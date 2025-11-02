@@ -61,7 +61,7 @@ export const Jobs: React.FC = () => {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
         <h1>Job Queue</h1>
         <div style={{ display: 'flex', gap: '10px' }}>
-          {['all', 'pending', 'running', 'completed', 'failed'].map((status) => (
+          {['all', 'pending', 'running', 'completed', 'failed', 'queued'].map((status) => (
             <button
               key={status}
               onClick={() => setFilter(status)}
@@ -106,7 +106,7 @@ export const Jobs: React.FC = () => {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '15px' }}>
                 <div>
-                  <h3 style={{ marginBottom: '5px' }}>{job.job_type}</h3>
+                  <h3 style={{ marginBottom: '5px' }}>{job.job_type.replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())}</h3>
                   <div style={{ fontSize: '14px', color: '#666' }}>
                     Job ID: {job.id} • Created: {new Date(job.created_at).toLocaleString()}
                   </div>
@@ -119,7 +119,7 @@ export const Jobs: React.FC = () => {
                   fontSize: '14px',
                   fontWeight: '500'
                 }}>
-                  {job.status}
+                  {job.status.toUpperCase()}
                 </span>
               </div>
 
