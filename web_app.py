@@ -6,7 +6,7 @@ from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from backend.config import settings
 from backend.database.connection import init_db, get_db
-from backend.api import auth, datasets, jobs, vector_search
+from backend.api import auth, datasets, jobs, vector_search, github_repos, arxiv_papers
 from backend.websocket.routes import router as websocket_router
 from src.tier1.web_search import WebSearchService
 from src.tier1.filesystem import FilesystemService
@@ -234,6 +234,8 @@ app.include_router(auth.router, prefix=f"/api/{settings.API_VERSION}")
 app.include_router(datasets.router, prefix=f"/api/{settings.API_VERSION}")
 app.include_router(jobs.router, prefix=f"/api/{settings.API_VERSION}")
 app.include_router(vector_search.router, prefix=f"/api/{settings.API_VERSION}")
+app.include_router(github_repos.router, prefix=f"/api/{settings.API_VERSION}")
+app.include_router(arxiv_papers.router, prefix=f"/api/{settings.API_VERSION}")
 app.include_router(websocket_router)
 
 @app.on_event("startup")

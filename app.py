@@ -6,6 +6,7 @@ Run with: uvicorn app:app --host 0.0.0.0 --port 8000
 """
 
 import os
+from typing import Optional
 from fastmcp import FastMCP
 from fastmcp.server.auth.providers.jwt import StaticTokenVerifier
 from starlette.responses import JSONResponse
@@ -15,6 +16,8 @@ import json
 from src.processors.pipeline import DataPipeline
 from src.storage.dataset_storage import DatasetStorage
 from src.tier1 import WebSearchService, FilesystemService, CodeExecutionService
+from src.services.github_service import GitHubService
+from src.services.arxiv_service import ArxivService
 
 load_dotenv()
 
@@ -48,6 +51,10 @@ storage = DatasetStorage()
 web_search = WebSearchService()
 filesystem = FilesystemService()
 code_exec = CodeExecutionService()
+
+# Initialize enhanced services
+github_service = GitHubService()
+arxiv_service = ArxivService()
 
 @mcp.tool()
 async def scrape_github_repository(
@@ -323,6 +330,107 @@ async def install_package(language: str, package_name: str) -> str:
     return json.dumps(result, indent=2)
 
 
+@mcp.tool()
+async def get_recent_github_repos(
+    language: str,
+    since_hours: int = 24,
+    include_readme: bool = False,
+    max_results: int = 30
+) -> str:
+    """
+    Get recently updated GitHub repositories with automatic categorization.
+    Filters by license (MIT, Apache-2.0, BSD, etc.) and includes categories based on frameworks/tools.
+    
+    Args:
+        language: Programming language (e.g., 'Python', 'JavaScript', 'Go')
+        since_hours: Hours back to search (default: 24)
+        include_readme: Whether to fetch README content for categorization
+        max_results: Maximum results to return (default: 30)
+    
+    Returns:
+        JSON string with recent repos, their metadata, and categories
+    """
+    repos = await github_service.get_recent_repos_with_categories(
+        language=language,
+        since_hours=since_hours,
+        include_readme=include_readme
+    )
+    return json.dumps({
+        "language": language,
+        "since_hours": since_hours,
+        "count": len(repos),
+        "repos": repos[:max_results]
+    }, indent=2)
+
+
+@mcp.tool()
+async def search_arxiv_advanced(
+    search_query: Optional[str] = None,
+    title: Optional[str] = None,
+    author: Optional[str] = None,
+    abstract: Optional[str] = None,
+    category: Optional[str] = None,
+    max_results: int = 10,
+    sort_by: str = "relevance"
+) -> str:
+    """
+    Advanced Arxiv search with field-specific queries and proper API integration.
+    Follows Arxiv API best practices with rate limiting.
+    
+    Args:
+        search_query: General search query (searches all fields)
+        title: Search in paper titles
+        author: Search by author name
+        abstract: Search in abstracts
+        category: Filter by category (e.g., 'cs.AI', 'math.CO')
+        max_results: Maximum results (default: 10)
+        sort_by: Sort by 'relevance', 'lastUpdatedDate', or 'submittedDate'
+    
+    Returns:
+        JSON string with papers, metadata, and categories
+    """
+    result = await arxiv_service.search(
+        search_query=search_query,
+        title=title,
+        author=author,
+        abstract=abstract,
+        category=category,
+        max_results=max_results,
+        sort_by=sort_by
+    )
+    return json.dumps(result, indent=2)
+
+
+@mcp.tool()
+async def get_recent_arxiv_papers(
+    category: Optional[str] = None,
+    days_back: int = 7,
+    max_results: int = 20
+) -> str:
+    """
+    Get recently submitted papers from Arxiv.
+    
+    Args:
+        category: Arxiv category (e.g., 'cs.AI', 'cs.LG', 'math.CO')
+        days_back: Number of days to look back (default: 7)
+        max_results: Maximum results to return (default: 20)
+    
+    Returns:
+        JSON string with recent papers and metadata
+    """
+    papers = await arxiv_service.search_recent(
+        category=category,
+        days_back=days_back,
+        max_results=max_results
+    )
+    return json.dumps({
+        "category": category,
+        "days_back": days_back,
+        "count": len(papers),
+        "papers": papers
+    }, indent=2)
+
+
 @mcp.resource("data://server-info")
 async def get_server_info() -> dict:
     """
@@ -333,10 +441,14 @@ async def get_server_info() -> dict:
     """
     return {
         "name": "Dataset Scraper MCP Server",
-        "version": "3.0.0",
+        "version": "4.0.0",
         "features": [
             "github_scraping",
+            "github_recent_tracking",
+            "github_categorization",
             "arxiv_scraping",
+            "arxiv_advanced_search",
+            "arxiv_recent_tracking",
             "pdf_parsing",
             "image_parsing",
             "llm_verification",
@@ -351,8 +463,13 @@ async def get_server_info() -> dict:
             "filesystem": ["read_file", "write_file", "list_directory", "search_files"],
             "code_execution": ["execute_code", "install_package"]
         },
+        "enhanced_services": {
+            "github": ["get_recent_github_repos"],
+            "arxiv": ["search_arxiv_advanced", "get_recent_arxiv_papers"]
+        },
         "supported_formats": ["parquet", "jsonl"],
-        "supported_languages": ["python", "javascript", "shell"],
+        "supported_languages": ["python", "javascript", "shell", "go", "rust", "typescript"],
+        "total_tools": 17,
         "status": "operational"
     }
 
@@ -401,19 +518,19 @@ async def health_check(request):
     return JSONResponse({
         "status": "healthy",
         "service": "dataset-scraper-mcp-server",
-        "version": "3.0.0",
+        "version": "4.0.0",
         "features": [
             "github_scraping",
+            "github_recent_tracking",
             "arxiv_scraping",
+            "arxiv_advanced_search",
             "pdf_parsing",
             "image_parsing",
             "llm_verification",
             "dataset_storage",
-            "tier1_web_search",
-            "tier1_filesystem",
-            "tier1_code_execution"
+            "tier1_apis"
         ],
-        "total_tools": 14
+        "total_tools": 17
     })
 
 app = mcp.http_app(path="/mcp")
