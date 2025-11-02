@@ -79,5 +79,5 @@ localPort = 8080
 externalPort = 8080
 
 [deployment]
-run = ["sh", "-c", "uvicorn app:app --host 0.0.0.0 --port 8000"]
+run = ["sh", "-c", "./start_production.sh"]
 deploymentTarget = "gce"

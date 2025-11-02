@@ -4,6 +4,8 @@ Provides REST API and WebSocket endpoints for the frontend
 """
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from pathlib import Path
 from backend.config import settings
 from backend.database.connection import init_db, get_db
 from backend.api import auth, datasets, jobs, vector_search, github_repos, arxiv_papers
@@ -237,6 +239,11 @@ app.include_router(vector_search.router, prefix=f"/api/{settings.API_VERSION}")
 app.include_router(github_repos.router, prefix=f"/api/{settings.API_VERSION}")
 app.include_router(arxiv_papers.router, prefix=f"/api/{settings.API_VERSION}")
 app.include_router(websocket_router)
+
+# Serve frontend static files
+frontend_dist = Path(__file__).parent / "frontend" / "dist"
+if frontend_dist.exists():
+    app.mount("/", StaticFiles(directory=str(frontend_dist), html=True), name="static")
 
 @app.on_event("startup")
 async def startup_event():
