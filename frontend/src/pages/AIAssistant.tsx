@@ -8,7 +8,7 @@ interface ExecutionResult {
   error?: string;
 }
 
-export const AIAssistant: React.FC = () => {
+const AIAssistant: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'search' | 'files' | 'code'>('search');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
@@ -478,3 +478,5 @@ export const AIAssistant: React.FC = () => {
     </div>
   );
 };
+
+export default AIAssistant;
