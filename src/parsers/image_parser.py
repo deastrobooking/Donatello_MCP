@@ -22,7 +22,7 @@ class ImageParser:
         resize_max: Optional[int] = None
     ) -> Dict:
         """
-        Parse an image file
+        Parse an image file (Parquet-compatible output)
         
         Args:
             image_path: Path to image file
@@ -30,20 +30,21 @@ class ImageParser:
             resize_max: Maximum dimension for resizing (optimization)
             
         Returns:
-            Dictionary containing parsed image data
+            Dictionary containing parsed image data (flattened for Parquet)
         """
         try:
             img = Image.open(image_path)
             
+            # Basic metadata
             data = {
                 "id": f"image-{Path(image_path).stem}",
                 "source": "image",
                 "file_path": image_path,
-                "format": img.format,
+                "format": img.format or "unknown",
                 "mode": img.mode,
                 "width": img.width,
                 "height": img.height,
-                "text": None
+                "text": ""
             }
             
             # Resize if needed
@@ -59,13 +60,19 @@ class ImageParser:
                     print(f"OCR failed: {e}")
                     data["text"] = ""
             
-            # Get image statistics
+            # Get image statistics (flattened)
+            brightness_min = None
+            brightness_max = None
             if img.mode in ['RGB', 'L']:
-                extrema = img.getextrema()
-                data["brightness"] = {
-                    "min": extrema[0] if isinstance(extrema[0], int) else extrema[0][0],
-                    "max": extrema[1] if isinstance(extrema[1], int) else extrema[1][1]
-                }
+                try:
+                    extrema = img.getextrema()
+                    brightness_min = extrema[0] if isinstance(extrema[0], int) else extrema[0][0]
+                    brightness_max = extrema[1] if isinstance(extrema[1], int) else extrema[1][1]
+                except:
+                    pass
+            
+            data["brightness_min"] = brightness_min
+            data["brightness_max"] = brightness_max
             
             return data
             

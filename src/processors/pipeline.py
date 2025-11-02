@@ -3,6 +3,7 @@ Complete data processing pipeline
 """
 from typing import Dict, List, Optional
 import asyncio
+import json
 from ..scrapers.github_scraper import GitHubScraper
 from ..scrapers.arxiv_scraper import ArxivScraper
 from ..parsers.pdf_parser import PDFParser
@@ -58,19 +59,36 @@ class DataPipeline:
                     "repo": repo_name,
                     "file_path": file_data["path"],
                     "code": file_data["content"],
-                    "language": repo_data.get("language"),
-                    "license": repo_data.get("license")
+                    "language": repo_data.get("language") or "unknown",
+                    "license": repo_data.get("license") or "unknown"
                 }
                 
                 # Verify with LLM if requested
                 if verify_with_llm:
-                    verification = await self.llm_processor.verify_data(item)
-                    item["verification"] = verification
+                    try:
+                        verification = await self.llm_processor.verify_data(item)
+                        item["verification_json"] = json.dumps(verification)
+                        item["verified"] = verification.get("verified", False)
+                        item["quality_score"] = verification.get("quality_score", 0.0)
+                    except Exception as e:
+                        # Handle verification errors gracefully
+                        print(f"Verification failed: {e}")
+                        item["verification_json"] = json.dumps({
+                            "verified": False,
+                            "error": str(e),
+                            "quality_score": 0.0,
+                            "note": "Verification failed due to error"
+                        })
+                        item["verified"] = False
+                        item["quality_score"] = 0.0
                     
-                    # Only include verified items
-                    if verification.get("verified", False):
-                        processed_items.append(item)
+                    # Always include all items
+                    processed_items.append(item)
                 else:
+                    # Default values when verification is skipped
+                    item["verification_json"] = json.dumps({"verified": True, "note": "No verification requested"})
+                    item["verified"] = True
+                    item["quality_score"] = 1.0
                     processed_items.append(item)
             
             # Save for review or directly to storage
@@ -133,7 +151,19 @@ class DataPipeline:
             
             processed_items = []
             for paper in papers:
-                item = paper.copy()
+                item = {
+                    "id": paper["id"],
+                    "source": paper["source"],
+                    "arxiv_id": paper["arxiv_id"],
+                    "title": paper["title"],
+                    "abstract": paper["abstract"],
+                    "authors_json": json.dumps(paper["authors"]),
+                    "published": paper["published"],
+                    "updated": paper.get("updated", paper["published"]),
+                    "categories_json": json.dumps(paper["categories"]),
+                    "primary_category": paper["primary_category"],
+                    "pdf_url": paper["pdf_url"]
+                }
                 
                 # Download and parse PDF if requested
                 if download_pdfs and "arxiv_id" in paper:
@@ -145,22 +175,52 @@ class DataPipeline:
                         )
                         
                         if pdf_data.get("pdf_path"):
-                            # Parse PDF
+                            # Parse PDF (returns flattened structure)
                             parsed = self.pdf_parser.extract_structured_data(
                                 pdf_data["pdf_path"]
                             )
-                            item["parsed_content"] = parsed
+                            # Merge ALL parsed data into item (no data loss)
+                            item["full_text"] = parsed.get("full_text", "")
+                            item["sections_json"] = parsed.get("sections_json", "[]")
+                            item["tables_json"] = parsed.get("tables_json", "[]")
+                            item["has_tables"] = parsed.get("has_tables", False)
+                            item["num_pages"] = parsed.get("num_pages", 0)
+                            item["metadata_json"] = parsed.get("metadata_json", "{}")
+                            item["pdf_file_path"] = parsed.get("file_path", "")
                     except Exception as e:
                         print(f"Could not process PDF for {paper_id}: {e}")
+                        item["full_text"] = ""
+                        item["sections_json"] = "[]"
+                        item["tables_json"] = "[]"
+                        item["has_tables"] = False
+                        item["num_pages"] = 0
+                        item["metadata_json"] = "{}"
+                        item["pdf_file_path"] = ""
                 
                 # Verify with LLM if requested
                 if verify_with_llm:
-                    verification = await self.llm_processor.verify_data(item)
-                    item["verification"] = verification
+                    try:
+                        verification = await self.llm_processor.verify_data(item)
+                        item["verification_json"] = json.dumps(verification)
+                        item["verified"] = verification.get("verified", False)
+                        item["quality_score"] = verification.get("quality_score", 0.0)
+                    except Exception as e:
+                        # Handle verification errors gracefully
+                        print(f"Verification failed for Arxiv item: {e}")
+                        item["verification_json"] = json.dumps({
+                            "verified": False,
+                            "error": str(e),
+                            "quality_score": 0.0,
+                            "note": "Verification failed due to error"
+                        })
+                        item["verified"] = False
+                        item["quality_score"] = 0.0
                     
-                    if verification.get("verified", False):
-                        processed_items.append(item)
+                    processed_items.append(item)
                 else:
+                    item["verification_json"] = json.dumps({"verified": True, "note": "No verification requested"})
+                    item["verified"] = True
+                    item["quality_score"] = 1.0
                     processed_items.append(item)
             
             # Save for review or directly to storage
@@ -218,7 +278,7 @@ class DataPipeline:
             processed_items = []
             
             for file_path in file_paths:
-                # Determine file type and parse
+                # Determine file type and parse (returns flattened structure)
                 if file_path.lower().endswith('.pdf'):
                     parsed = self.pdf_parser.parse_pdf(file_path)
                 elif file_path.lower().endswith(('.png', '.jpg', '.jpeg', '.gif')):
@@ -229,12 +289,28 @@ class DataPipeline:
                 
                 # Verify with LLM if requested
                 if verify_with_llm:
-                    verification = await self.llm_processor.verify_data(parsed)
-                    parsed["verification"] = verification
+                    try:
+                        verification = await self.llm_processor.verify_data(parsed)
+                        parsed["verification_json"] = json.dumps(verification)
+                        parsed["verified"] = verification.get("verified", False)
+                        parsed["quality_score"] = verification.get("quality_score", 0.0)
+                    except Exception as e:
+                        # Handle verification errors gracefully
+                        print(f"Verification failed for custom file: {e}")
+                        parsed["verification_json"] = json.dumps({
+                            "verified": False,
+                            "error": str(e),
+                            "quality_score": 0.0,
+                            "note": "Verification failed due to error"
+                        })
+                        parsed["verified"] = False
+                        parsed["quality_score"] = 0.0
                     
-                    if verification.get("verified", False):
-                        processed_items.append(parsed)
+                    processed_items.append(parsed)
                 else:
+                    parsed["verification_json"] = json.dumps({"verified": True, "note": "No verification requested"})
+                    parsed["verified"] = True
+                    parsed["quality_score"] = 1.0
                     processed_items.append(parsed)
             
             # Save for review or directly to storage

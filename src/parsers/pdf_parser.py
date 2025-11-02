@@ -17,31 +17,26 @@ class PDFParser:
     
     def parse_pdf(self, pdf_path: str, use_ocr: bool = False) -> Dict:
         """
-        Parse a PDF document
+        Parse a PDF document (Parquet-compatible output)
         
         Args:
             pdf_path: Path to PDF file
             use_ocr: Use OCR for scanned PDFs
             
         Returns:
-            Dictionary containing parsed PDF data
+            Dictionary containing parsed PDF data (flattened for Parquet)
         """
         try:
-            data = {
-                "id": f"pdf-{Path(pdf_path).stem}",
-                "source": "pdf",
-                "file_path": pdf_path,
-                "pages": [],
-                "metadata": {},
-                "tables": [],
-                "text": ""
-            }
+            pages_data = []
+            tables_data = []
+            metadata_dict = {}
+            full_text = ""
             
             # Extract text using pdfplumber
             with pdfplumber.open(pdf_path) as pdf:
                 # Get metadata
                 if pdf.metadata:
-                    data["metadata"] = {
+                    metadata_dict = {
                         k: str(v) if v else None 
                         for k, v in pdf.metadata.items()
                     }
@@ -56,24 +51,37 @@ class PDFParser:
                         "width": page.width,
                         "height": page.height
                     }
+                    pages_data.append(page_data)
                     
                     # Extract tables
                     tables = page.extract_tables()
                     if tables:
                         for table_num, table in enumerate(tables):
-                            data["tables"].append({
+                            tables_data.append({
                                 "page": page_num + 1,
                                 "table_num": table_num + 1,
                                 "data": table,
                                 "headers": table[0] if table else []
                             })
                     
-                    data["pages"].append(page_data)
-                    data["text"] += page_text or ""
+                    full_text += page_text or ""
             
             # OCR fallback for scanned PDFs
-            if use_ocr and not data["text"].strip():
-                data["text"] = self._ocr_pdf(pdf_path)
+            if use_ocr and not full_text.strip():
+                full_text = self._ocr_pdf(pdf_path)
+            
+            # Return flattened structure for Parquet compatibility
+            data = {
+                "id": f"pdf-{Path(pdf_path).stem}",
+                "source": "pdf",
+                "file_path": pdf_path,
+                "text": full_text,
+                "num_pages": len(pages_data),
+                "metadata_json": json.dumps(metadata_dict),
+                "pages_json": json.dumps(pages_data),
+                "tables_json": json.dumps(tables_data),
+                "has_tables": len(tables_data) > 0
+            }
             
             return data
             
@@ -108,13 +116,13 @@ class PDFParser:
     
     def extract_structured_data(self, pdf_path: str) -> Dict:
         """
-        Extract structured data from academic papers or documents
+        Extract structured data from academic papers or documents (Parquet-compatible)
         
         Args:
             pdf_path: Path to PDF file
             
         Returns:
-            Structured data dictionary
+            Structured data dictionary (flattened for Parquet)
         """
         data = self.parse_pdf(pdf_path)
         
@@ -143,10 +151,16 @@ class PDFParser:
         if current_section:
             sections.append(current_section)
         
+        # Return flattened structure
         return {
+            "id": data["id"],
+            "source": data["source"],
+            "file_path": data["file_path"],
             "title": title,
             "full_text": data["text"],
-            "sections": sections,
-            "tables": data["tables"],
-            "metadata": data["metadata"]
+            "num_pages": data["num_pages"],
+            "sections_json": json.dumps(sections),
+            "tables_json": data["tables_json"],
+            "metadata_json": data["metadata_json"],
+            "has_tables": data["has_tables"]
         }
