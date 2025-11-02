@@ -10,8 +10,9 @@ import { Register } from './pages/Register';
 import { Dashboard } from './pages/Dashboard';
 import { CreateDataset } from './pages/CreateDataset';
 import { DatasetDetail } from './pages/DatasetDetail';
-import { Jobs } from './pages/Jobs';
-import { AIAssistant } from './pages/AIAssistant';
+import Jobs from './pages/Jobs';
+import AIAssistant from './pages/AIAssistant';
+import SyntheticDatasets from './pages/SyntheticDatasets';
 
 const queryClient = new QueryClient();
 
@@ -74,6 +75,7 @@ function App() {
               </ProtectedRoute>
             }
           />
+          <Route path="/synthetic" element={<SyntheticDatasets />} />
           <Route path="/" element={<Navigate to="/dashboard" />} />
         </Routes>
       </BrowserRouter>
