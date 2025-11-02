@@ -26,10 +26,22 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
-**November 02, 2025 (Latest)**: Full-Stack Web Application
+**November 02, 2025 (Latest)**: Postgres + Vector Store Integration
+- Migrated from SQLite to PostgreSQL with Replit's managed database
+- Enabled pgvector extension for vector similarity search
+- Created vector store models: DatasetEmbedding and ComplianceCheck
+- Implemented LLM service for embeddings and compliance checking
+- Added semantic search API with cosine similarity
+- Built LLM-powered compliance checking with context-aware analysis
+- Created HNSW indexes for fast vector similarity queries
+- Integrated OpenAI embeddings (text-embedding-3-small, 1536 dimensions)
+- Added vector search endpoints at `/api/v1/vector/`
+- Installed: pgvector, openai, tiktoken
+
+**November 02, 2025**: Full-Stack Web Application
 - Created FastAPI backend (port 8080) with REST API and WebSocket support
 - Built React TypeScript frontend (port 5000) with Vite
-- Implemented user authentication with JWT tokens
+- Implemented user authentication with JWT tokens (Argon2 hashing)
 - Added role-based access control (Collector, Reviewer, Approver, Admin)
 - Created database models for users, datasets, jobs, annotations, comments
 - Set up real-time WebSocket connection manager for live updates
@@ -67,7 +79,9 @@ Preferred communication style: Simple, everyday language.
    - WebSocket endpoint at `/ws`
    - JWT authentication with role-based permissions
    - Background job queue for long-running scrapes
-   - SQLite/PostgreSQL database with Alembic migrations
+   - PostgreSQL database with pgvector extension
+   - Vector similarity search with HNSW indexes
+   - LLM-powered compliance checking
    - CORS enabled for frontend communication
 
 3. **React TypeScript Frontend** (`frontend/`, port 5000)

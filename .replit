@@ -4,7 +4,7 @@ expertMode = true
 
 [nix]
 channel = "stable-25_05"
-packages = ["arrow-cpp", "cargo", "freetype", "glibcLocales", "lcms2", "libiconv", "libimagequant", "libjpeg", "libtiff", "libwebp", "libxcrypt", "openjpeg", "openssl", "pkg-config", "poppler_utils", "rustc", "tcl", "tesseract", "tk", "xcodebuild", "zlib"]
+packages = ["arrow-cpp", "cargo", "freetype", "glibcLocales", "lcms2", "libiconv", "libimagequant", "libjpeg", "libtiff", "libwebp", "libxcrypt", "openjpeg", "openssl", "pkg-config", "poppler_utils", "postgresql", "rustc", "tcl", "tesseract", "tk", "xcodebuild", "zlib"]
 
 [workflows]
 runButton = "Project"
@@ -79,7 +79,7 @@ localPort = 8080
 externalPort = 8080
 
 [[ports]]
-localPort = 38369
+localPort = 38833
 externalPort = 3000
 
 [deployment]
