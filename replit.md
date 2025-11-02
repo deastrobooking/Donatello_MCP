@@ -26,7 +26,29 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
-**November 02, 2025 (Latest)**: Tier 1 APIs - Essential AI Assistant Capabilities
+**November 02, 2025 (Latest)**: Enhanced GitHub & Arxiv Services - Production-Ready API Integration
+- Built production-ready GitHub service with advanced repository tracking
+  - Recent repository monitoring with configurable time windows (1-168 hours)
+  - Automatic categorization by frameworks, tools, and purpose (web, ml, data, devtools, async, cli, api, library)
+  - License filtering for open-source compliance (MIT, Apache, BSD, ISC, etc.)
+  - README fetching for improved categorization accuracy
+  - Rate limiting with automatic backoff and retry logic
+  - Support for Python, JavaScript, TypeScript, Go, Rust
+- Built production-ready Arxiv service following official API guidelines
+  - Field-specific search (title, author, abstract, category)
+  - Advanced paging with automatic pagination handling
+  - 3-second rate limiting as recommended by Arxiv
+  - Recent papers tracking (last 1-30 days)
+  - Sort by relevance, last updated, or submission date
+  - Comprehensive category support (cs.*, math.*, physics.*, q-fin.*)
+- Added 3 new MCP tools: get_recent_github_repos, search_arxiv_advanced, get_recent_arxiv_papers
+- Added 5 new backend API endpoints: /github/recent, /github/categorize, /arxiv/search, /arxiv/recent, /arxiv/paper/{id}
+- Created comprehensive documentation in ENHANCED_SERVICES.md
+- Upgraded MCP server to v4.0.0 with 17 total tools
+- Fixed critical bug in GitHub categorize endpoint (now fetches real metadata instead of placeholders)
+- All features architect-reviewed and approved
+
+**November 02, 2025**: Tier 1 APIs - Essential AI Assistant Capabilities
 - Added comprehensive Tier 1 API suite to MCP server (8 new tools)
 - Implemented Web Search & Navigation: search_web(), navigate_to()
   - DuckDuckGo integration for real-time web search
@@ -86,9 +108,10 @@ Preferred communication style: Simple, everyday language.
 ### Three-Server Design
 1. **MCP Server** (`app.py`, port 8000)
    - FastMCP 2.0 for AI assistant integration
-   - **14 MCP Tools** (v3.0.0):
+   - **17 MCP Tools** (v4.0.0):
      - **Dataset Scraping (6)**: scrape_github_repository, search_arxiv_papers, process_custom_files, list_pending_reviews, approve_dataset, get_dataset_info
      - **Tier 1 APIs (8)**: search_web, navigate_to, read_file, write_file, list_directory, search_files, execute_code, install_package
+     - **Enhanced Services (3)**: get_recent_github_repos, search_arxiv_advanced, get_recent_arxiv_papers
    - Bearer token authentication
    - HTTP transport at `/mcp/`
    - Health check at `/health`
@@ -122,8 +145,20 @@ Preferred communication style: Simple, everyday language.
   - `src/storage/` - Multi-format dataset storage (Parquet + JSONL)
 
 ### Data Sources & Processing
-- **GitHub Scraper**: Repository code extraction, README parsing, metadata collection
-- **Arxiv Scraper**: Paper search, metadata extraction, PDF download and parsing
+- **GitHub Service** (`src/services/github_service.py`):
+  - Recent repository tracking with time-based filtering (1-168 hours)
+  - Automatic categorization by frameworks/tools (web, ml, data, devtools, async, cli, api, library)
+  - License filtering for open-source compliance
+  - README fetching for improved accuracy
+  - Rate limiting with automatic backoff (5,000 requests/hour authenticated)
+  - Repository code extraction and metadata collection
+- **Arxiv Service** (`src/services/arxiv_service.py`):
+  - Field-specific search (title, author, abstract, category)
+  - Official API compliance with 3-second rate limiting
+  - Advanced paging support (up to 30,000 results)
+  - Recent papers tracking (1-30 days back)
+  - Sort by relevance, date, or submission
+  - Paper search, metadata extraction, PDF download and parsing
 - **PDF Parser**: Text extraction, table detection, OCR for scanned documents (pdfplumber, pytesseract)
 - **Image Parser**: OCR text extraction, image metadata analysis (Pillow, pytesseract)
 
@@ -144,7 +179,7 @@ Preferred communication style: Simple, everyday language.
 - **Environment-Based Secrets**: SESSION_SECRET, GITHUB_TOKEN, LLM_API_KEY stored securely
 - **API Key Management**: Optional GitHub and LLM API keys for enhanced functionality
 
-### MCP Tools (14 Total)
+### MCP Tools (17 Total)
 
 **Dataset Scraping Tools (6)**:
 1. **scrape_github_repository**: GitHub repo → dataset
@@ -163,6 +198,11 @@ Preferred communication style: Simple, everyday language.
 12. **search_files**: Full-text search across files
 13. **execute_code**: Sandboxed code execution (Python/JS/Shell)
 14. **install_package**: Install packages for Python/JavaScript
+
+**Enhanced Services Tools (3)**:
+15. **get_recent_github_repos**: Track recently updated repositories with categorization
+16. **search_arxiv_advanced**: Field-specific Arxiv search (title, author, abstract, category)
+17. **get_recent_arxiv_papers**: Get recent paper submissions by category
 
 ### Deployment Architecture
 - **Uvicorn ASGI Server**: Production-ready async server on port 8000
