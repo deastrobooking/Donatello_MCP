@@ -270,26 +270,6 @@ async def health_check(request):
         ]
     })
 
-@mcp.custom_route("/", methods=["GET"])
-async def welcome(request):
-    """Welcome page with server information"""
-    from starlette.responses import HTMLResponse
-    from pathlib import Path
-
-    html_path = Path(__file__).parent / "welcome.html"
-    html_content = html_path.read_text()
-
-    # Get the development URL from environment or request
-    dev_domain = os.getenv("REPLIT_DEV_DOMAIN", "localhost")
-    protocol = "https" if dev_domain != "localhost" else "http"
-    base_url = f"{protocol}://{dev_domain}"
-
-    # Replace placeholders with actual URLs
-    html_content = html_content.replace("{{MCP_URL}}", f"{base_url}/mcp")
-    html_content = html_content.replace("{{HEALTH_URL}}", f"{base_url}/health")
-
-    return HTMLResponse(content=html_content)
-
 app = mcp.http_app(path="/mcp")
 
 if __name__ == "__main__":

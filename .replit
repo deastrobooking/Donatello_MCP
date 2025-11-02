@@ -62,25 +62,30 @@ waitForPort = 5000
 [workflows.workflow.metadata]
 outputType = "webview"
 
+[[workflows.workflow]]
+name = "Frontend Server"
+author = 8097281
+mode = "sequential"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd frontend && npm run build && cd .. && python frontend_server.py"
+
 [[ports]]
 localPort = 5000
 externalPort = 80
-
-[[ports]]
-localPort = 8001
-externalPort = 8001
 
 [[ports]]
 localPort = 8000
 externalPort = 8000
 
 [[ports]]
-localPort = 8080
-externalPort = 8080
+localPort = 8001
+externalPort = 8001
 
 [[ports]]
-localPort = 38833
-externalPort = 3000
+localPort = 8080
+externalPort = 8080
 
 [deployment]
 run = ["sh", "-c", "uvicorn app:app --host 0.0.0.0 --port 8000"]
