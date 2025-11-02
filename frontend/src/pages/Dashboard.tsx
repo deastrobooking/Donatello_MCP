@@ -7,11 +7,13 @@ import { datasetApi, jobApi } from '../lib/api';
 import { useAuthStore } from '../stores/authStore';
 
 export const Dashboard: React.FC = () => {
-  const user = useAuthStore((state) => state.user);
-  const logout = useAuthStore((state) => state.logout);
-  const [datasets, setDatasets] = useState([]);
-  const [jobs, setJobs] = useState([]);
+  const { user, logout } = useAuthStore();
+  const [datasets, setDatasets] = useState<any[]>([]);
+  const [jobs, setJobs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set(['Uncategorized']));
+  const [categoryFilter, setCategoryFilter] = useState<string>('');
+
 
   useEffect(() => {
     loadData();
@@ -32,8 +34,6 @@ export const Dashboard: React.FC = () => {
     }
   };
 
-  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set(['Uncategorized']));
-
   // Group datasets by category
   const datasetsByCategory = datasets.reduce((acc: any, dataset: any) => {
     const category = dataset.category || 'Uncategorized';
@@ -53,6 +53,12 @@ export const Dashboard: React.FC = () => {
     }
     setExpandedCategories(newExpanded);
   };
+
+  // Filter datasets by category name
+  const filteredDatasetsByCategory = Object.entries(datasetsByCategory)
+    .filter(([category]) => 
+      categoryFilter === '' || category.toLowerCase().includes(categoryFilter.toLowerCase())
+    );
 
   return (
     <div style={{ padding: '20px' }}>
@@ -95,11 +101,30 @@ export const Dashboard: React.FC = () => {
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
         <div>
           <h2>Datasets</h2>
+          <div style={{ marginBottom: '15px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <input
+              type="text"
+              placeholder="Search by category..."
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+              style={{ 
+                padding: '8px 12px', 
+                border: '1px solid #ccc', 
+                borderRadius: '4px', 
+                flexGrow: 1 
+              }}
+            />
+            {categoryFilter && (
+              <button onClick={() => setCategoryFilter('')} style={{ padding: '8px 12px', cursor: 'pointer', border: 'none', background: 'none', color: '#666' }}>
+                Clear
+              </button>
+            )}
+          </div>
           {loading ? (
             <p>Loading...</p>
           ) : datasets.length > 0 ? (
             <div>
-              {Object.entries(datasetsByCategory)
+              {filteredDatasetsByCategory
                 .sort(([a], [b]) => {
                   // Sort: Uncategorized last, others alphabetically
                   if (a === 'Uncategorized') return 1;

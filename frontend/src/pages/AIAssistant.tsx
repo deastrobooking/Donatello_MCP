@@ -28,11 +28,13 @@ export const AIAssistant: React.FC = () => {
   const [codeLanguage, setCodeLanguage] = useState<'python' | 'javascript' | 'shell'>('python');
   const [code, setCode] = useState('');
 
+  const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+
   const handleWebSearch = async () => {
     setLoading(true);
     setResult(null);
     try {
-      const response = await fetch('http://localhost:8000/tools/search_web', {
+      const response = await fetch(`${API_BASE}/tools/search_web`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query: searchQuery })
@@ -49,7 +51,7 @@ export const AIAssistant: React.FC = () => {
     setLoading(true);
     setResult(null);
     try {
-      const response = await fetch('http://localhost:8000/tools/navigate_to', {
+      const response = await fetch(`${API_BASE}/tools/navigate_to`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url })
@@ -66,7 +68,7 @@ export const AIAssistant: React.FC = () => {
     setLoading(true);
     setResult(null);
     try {
-      const response = await fetch('http://localhost:8000/tools/read_file', {
+      const response = await fetch(`${API_BASE}/tools/read_file`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ path: filePath })
@@ -83,7 +85,7 @@ export const AIAssistant: React.FC = () => {
     setLoading(true);
     setResult(null);
     try {
-      const response = await fetch('http://localhost:8000/tools/write_file', {
+      const response = await fetch(`${API_BASE}/tools/write_file`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ path: filePath, content: fileContent })
@@ -100,7 +102,7 @@ export const AIAssistant: React.FC = () => {
     setLoading(true);
     setResult(null);
     try {
-      const response = await fetch('http://localhost:8000/tools/list_directory', {
+      const response = await fetch(`${API_BASE}/tools/list_directory`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ path: dirPath })
@@ -117,7 +119,7 @@ export const AIAssistant: React.FC = () => {
     setLoading(true);
     setResult(null);
     try {
-      const response = await fetch('http://localhost:8000/tools/execute_code', {
+      const response = await fetch(`${API_BASE}/tools/execute_code`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ language: codeLanguage, code })
