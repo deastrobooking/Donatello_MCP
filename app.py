@@ -51,12 +51,12 @@ async def scrape_github_repository(
 ) -> str:
     """
     Scrape a GitHub repository and create a dataset.
-    
+
     Args:
         repo_name: Repository name in format 'owner/repo' (e.g., 'python/cpython')
         verify_with_llm: Use LLM to verify data quality (requires LLM_API_KEY)
         save_for_review: Save to review directory for approval before finalizing
-        
+
     Returns:
         JSON string with processing results and file paths
     """
@@ -78,14 +78,14 @@ async def search_arxiv_papers(
 ) -> str:
     """
     Search and scrape Arxiv papers to create a dataset.
-    
+
     Args:
         query: Search query for Arxiv papers
         max_results: Maximum number of papers to retrieve (1-50)
         download_pdfs: Whether to download and parse PDFs
         verify_with_llm: Use LLM to verify data quality (requires LLM_API_KEY)
         save_for_review: Save to review directory for approval before finalizing
-        
+
     Returns:
         JSON string with processing results and file paths
     """
@@ -108,13 +108,13 @@ async def process_custom_files(
 ) -> str:
     """
     Process custom PDF or image files into a dataset.
-    
+
     Args:
         file_paths: List of file paths to process (PDFs or images)
         dataset_name: Name for the resulting dataset
         verify_with_llm: Use LLM to verify data quality (requires LLM_API_KEY)
         save_for_review: Save to review directory for approval before finalizing
-        
+
     Returns:
         JSON string with processing results and file paths
     """
@@ -131,7 +131,7 @@ async def process_custom_files(
 async def list_pending_reviews() -> str:
     """
     List all datasets pending review and approval.
-    
+
     Returns:
         JSON string with list of pending datasets
     """
@@ -146,11 +146,11 @@ async def approve_dataset(
 ) -> str:
     """
     Approve a dataset and save it to final storage.
-    
+
     Args:
         review_file: Path to the review file to approve
         save_format: Format to save ('parquet', 'jsonl', or 'both')
-        
+
     Returns:
         JSON string with saved file paths
     """
@@ -162,10 +162,10 @@ async def approve_dataset(
 async def get_dataset_info(dataset_path: str) -> str:
     """
     Get information about a stored dataset.
-    
+
     Args:
         dataset_path: Path to the dataset file (Parquet or JSONL)
-        
+
     Returns:
         JSON string with dataset statistics
     """
@@ -176,7 +176,7 @@ async def get_dataset_info(dataset_path: str) -> str:
             data = storage.load_from_jsonl(dataset_path)
         else:
             return json.dumps({"error": "Unsupported file format"})
-        
+
         # Calculate statistics
         info = {
             "path": dataset_path,
@@ -184,7 +184,7 @@ async def get_dataset_info(dataset_path: str) -> str:
             "sample_item": data[0] if data else None,
             "fields": list(data[0].keys()) if data else []
         }
-        
+
         return json.dumps(info, indent=2)
     except Exception as e:
         return json.dumps({"error": str(e)})
@@ -194,7 +194,7 @@ async def get_dataset_info(dataset_path: str) -> str:
 async def get_server_info() -> dict:
     """
     Provides server configuration and status information.
-    
+
     Resources give LLMs read-only access to data and files.
     Learn more: https://gofastmcp.com/servers/resources
     """
@@ -219,7 +219,7 @@ async def get_server_info() -> dict:
 async def get_config_value(key: str) -> str:
     """
     Retrieves a configuration value by key.
-    
+
     Resource templates allow dynamic URIs with parameters.
     Learn more: https://gofastmcp.com/servers/resources#resource-templates
     """
@@ -235,7 +235,7 @@ async def get_config_value(key: str) -> str:
 async def code_review_prompt(language: str, code: str) -> str:
     """
     Generates a prompt for code review in a specific language.
-    
+
     Prompts are reusable message templates for structured LLM interactions.
     Learn more: https://gofastmcp.com/servers/prompts
     """
@@ -246,7 +246,7 @@ async def code_review_prompt(language: str, code: str) -> str:
 async def summarize_prompt(text: str, max_words: int = 100) -> str:
     """
     Generates a prompt to summarize text within a word limit.
-    
+
     Prompts can have parameters with defaults for flexible templates.
     Learn more: https://gofastmcp.com/servers/prompts
     """
@@ -275,19 +275,28 @@ async def welcome(request):
     """Welcome page with server information"""
     from starlette.responses import HTMLResponse
     from pathlib import Path
-    
+
     html_path = Path(__file__).parent / "welcome.html"
     html_content = html_path.read_text()
-    
+
     # Get the development URL from environment or request
     dev_domain = os.getenv("REPLIT_DEV_DOMAIN", "localhost")
     protocol = "https" if dev_domain != "localhost" else "http"
     base_url = f"{protocol}://{dev_domain}"
-    
+
     # Replace placeholders with actual URLs
     html_content = html_content.replace("{{MCP_URL}}", f"{base_url}/mcp")
     html_content = html_content.replace("{{HEALTH_URL}}", f"{base_url}/health")
-    
+
     return HTMLResponse(content=html_content)
 
 app = mcp.http_app(path="/mcp")
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(
+        "app:app",
+        host="0.0.0.0",
+        port=8001,
+        reload=False
+    )
