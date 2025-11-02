@@ -32,6 +32,8 @@ export const Dashboard: React.FC = () => {
     }
   };
 
+  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set(['Uncategorized']));
+
   // Group datasets by category
   const datasetsByCategory = datasets.reduce((acc: any, dataset: any) => {
     const category = dataset.category || 'Uncategorized';
@@ -41,6 +43,16 @@ export const Dashboard: React.FC = () => {
     acc[category].push(dataset);
     return acc;
   }, {});
+
+  const toggleCategory = (category: string) => {
+    const newExpanded = new Set(expandedCategories);
+    if (newExpanded.has(category)) {
+      newExpanded.delete(category);
+    } else {
+      newExpanded.add(category);
+    }
+    setExpandedCategories(newExpanded);
+  };
 
   return (
     <div style={{ padding: '20px' }}>
@@ -59,39 +71,99 @@ export const Dashboard: React.FC = () => {
             <p>Loading...</p>
           ) : datasets.length > 0 ? (
             <div>
-              {Object.entries(datasetsByCategory).map(([category, categoryDatasets]: [string, any]) => (
-                <div key={category} style={{ marginBottom: '20px' }}>
-                  <h3 style={{ 
-                    fontSize: '16px', 
-                    color: '#666', 
-                    marginBottom: '10px',
-                    borderBottom: '2px solid #e0e0e0',
-                    paddingBottom: '5px'
-                  }}>
-                    📁 {category}
-                  </h3>
-                  <ul style={{ listStyle: 'none', padding: 0 }}>
-                    {categoryDatasets.map((dataset: any) => (
-                      <li
-                        key={dataset.id}
-                        style={{
-                          padding: '15px',
+              {Object.entries(datasetsByCategory)
+                .sort(([a], [b]) => {
+                  // Sort: Uncategorized last, others alphabetically
+                  if (a === 'Uncategorized') return 1;
+                  if (b === 'Uncategorized') return -1;
+                  return a.localeCompare(b);
+                })
+                .map(([category, categoryDatasets]: [string, any]) => {
+                  const isExpanded = expandedCategories.has(category);
+                  return (
+                    <div key={category} style={{ marginBottom: '15px' }}>
+                      <div
+                        onClick={() => toggleCategory(category)}
+                        style={{ 
+                          fontSize: '16px', 
+                          fontWeight: '600',
+                          color: '#333', 
                           marginBottom: '10px',
-                          background: '#f5f5f5',
-                          borderRadius: '4px'
+                          padding: '10px',
+                          backgroundColor: '#f8f9fa',
+                          borderRadius: '4px',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          userSelect: 'none'
                         }}
                       >
-                        <Link to={`/datasets/${dataset.id}`} style={{ textDecoration: 'none', color: '#007bff' }}>
-                          <strong>{dataset.name}</strong>
-                        </Link>
-                        <div style={{ fontSize: '12px', color: '#666', marginTop: '5px' }}>
-                          {dataset.item_count} items • {dataset.status} • {dataset.dataset_type}
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
+                        <span style={{ fontSize: '18px' }}>
+                          {isExpanded ? '📂' : '📁'}
+                        </span>
+                        <span>{category}</span>
+                        <span style={{ 
+                          marginLeft: 'auto',
+                          fontSize: '12px',
+                          color: '#6c757d',
+                          backgroundColor: '#e9ecef',
+                          padding: '2px 8px',
+                          borderRadius: '12px'
+                        }}>
+                          {categoryDatasets.length}
+                        </span>
+                      </div>
+                      
+                      {isExpanded && (
+                        <ul style={{ listStyle: 'none', padding: '0 0 0 20px' }}>
+                          {categoryDatasets.map((dataset: any) => (
+                            <li
+                              key={dataset.id}
+                              style={{
+                                padding: '12px 15px',
+                                marginBottom: '8px',
+                                background: '#ffffff',
+                                border: '1px solid #e9ecef',
+                                borderRadius: '4px',
+                                transition: 'box-shadow 0.2s'
+                              }}
+                              onMouseEnter={(e) => e.currentTarget.style.boxShadow = '0 2px 4px rgba(0,0,0,0.1)'}
+                              onMouseLeave={(e) => e.currentTarget.style.boxShadow = 'none'}
+                            >
+                              <Link to={`/datasets/${dataset.id}`} style={{ textDecoration: 'none', color: '#007bff' }}>
+                                <strong>{dataset.name}</strong>
+                              </Link>
+                              {dataset.description && (
+                                <div style={{ fontSize: '13px', color: '#6c757d', marginTop: '4px' }}>
+                                  {dataset.description.substring(0, 100)}{dataset.description.length > 100 ? '...' : ''}
+                                </div>
+                              )}
+                              <div style={{ fontSize: '12px', color: '#6c757d', marginTop: '6px', display: 'flex', gap: '12px' }}>
+                                <span>📊 {dataset.item_count} items</span>
+                                <span style={{
+                                  padding: '1px 6px',
+                                  backgroundColor: 
+                                    dataset.status === 'approved' ? '#d4edda' :
+                                    dataset.status === 'review' ? '#fff3cd' :
+                                    '#f8d7da',
+                                  color:
+                                    dataset.status === 'approved' ? '#155724' :
+                                    dataset.status === 'review' ? '#856404' :
+                                    '#721c24',
+                                  borderRadius: '3px'
+                                }}>
+                                  {dataset.status}
+                                </span>
+                                <span>🔧 {dataset.dataset_type}</span>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })}
             </div>
           ) : (
             <p>No datasets yet. Create your first one!</p>

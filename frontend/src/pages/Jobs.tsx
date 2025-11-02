@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { jobApi } from '../lib/api';
@@ -10,9 +9,14 @@ export const Jobs: React.FC = () => {
 
   useEffect(() => {
     loadJobs();
-    const interval = setInterval(loadJobs, 5000); // Refresh every 5 seconds
+    // Auto-refresh every 5 seconds for active jobs
+    const interval = setInterval(() => {
+      if (jobs.some(j => j.status === 'running' || j.status === 'queued')) {
+        loadJobs();
+      }
+    }, 5000);
     return () => clearInterval(interval);
-  }, [filter]);
+  }, [jobs]);
 
   const loadJobs = async () => {
     try {

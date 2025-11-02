@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { datasetApi } from '../lib/api';
@@ -119,57 +118,95 @@ export const DatasetDetail: React.FC = () => {
             )}
           </div>
 
-          <h2 style={{ marginBottom: '15px' }}>Comments ({comments.length})</h2>
-          <div style={{ marginBottom: '20px' }}>
-            {comments.map((comment: any) => (
-              <div
-                key={comment.id}
+          {/* Comments Section */}
+          <div style={{ marginTop: '40px' }}>
+            <h2 style={{ marginBottom: '20px' }}>Discussion</h2>
+
+            <form onSubmit={handleAddComment} style={{ marginBottom: '30px' }}>
+              <textarea
+                value={newComment}
+                onChange={(e) => setNewComment(e.target.value)}
+                placeholder="Add a comment..."
+                rows={3}
                 style={{
-                  backgroundColor: '#f8f9fa',
-                  padding: '15px',
+                  width: '100%',
+                  padding: '10px',
+                  border: '1px solid #ddd',
                   borderRadius: '4px',
+                  fontSize: '14px',
+                  resize: 'vertical',
                   marginBottom: '10px'
                 }}
+              />
+              <button
+                type="submit"
+                disabled={!newComment.trim()}
+                style={{
+                  padding: '8px 16px',
+                  backgroundColor: newComment.trim() ? '#007bff' : '#ccc',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '4px',
+                  cursor: newComment.trim() ? 'pointer' : 'not-allowed',
+                  fontSize: '14px',
+                  fontWeight: '500'
+                }}
               >
-                <div style={{ fontSize: '14px', marginBottom: '8px' }}>
-                  <strong>{comment.user?.username || 'Unknown'}</strong>
-                  <span style={{ color: '#666', marginLeft: '10px' }}>
-                    {new Date(comment.created_at).toLocaleString()}
-                  </span>
-                </div>
-                <div>{comment.content}</div>
-              </div>
-            ))}
-          </div>
+                Post Comment
+              </button>
+            </form>
 
-          <form onSubmit={handleAddComment}>
-            <textarea
-              value={newComment}
-              onChange={(e) => setNewComment(e.target.value)}
-              placeholder="Add a comment..."
-              rows={3}
-              style={{
-                width: '100%',
-                padding: '10px',
-                border: '1px solid #ddd',
-                borderRadius: '4px',
-                marginBottom: '10px'
-              }}
-            />
-            <button
-              type="submit"
-              style={{
-                padding: '10px 20px',
-                backgroundColor: '#007bff',
-                color: 'white',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: 'pointer'
-              }}
-            >
-              Add Comment
-            </button>
-          </form>
+            {comments.length > 0 ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+                {comments.map((comment) => (
+                  <div
+                    key={comment.id}
+                    style={{
+                      padding: '15px',
+                      backgroundColor: '#f8f9fa',
+                      borderRadius: '4px',
+                      border: '1px solid #e9ecef'
+                    }}
+                  >
+                    <div style={{ fontSize: '14px', marginBottom: '8px' }}>
+                      <strong style={{ color: '#495057' }}>
+                        User #{comment.created_by_id}
+                      </strong>
+                      {' · '}
+                      <span style={{ color: '#6c757d' }}>
+                        {new Date(comment.created_at).toLocaleString()}
+                      </span>
+                      {comment.item_index !== null && (
+                        <span style={{
+                          marginLeft: '10px',
+                          padding: '2px 8px',
+                          backgroundColor: '#e7f3ff',
+                          color: '#0056b3',
+                          borderRadius: '3px',
+                          fontSize: '12px'
+                        }}>
+                          Item #{comment.item_index}
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ color: '#212529', lineHeight: '1.5' }}>
+                      {comment.content}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div style={{
+                padding: '30px',
+                textAlign: 'center',
+                color: '#6c757d',
+                backgroundColor: '#f8f9fa',
+                borderRadius: '4px'
+              }}>
+                No comments yet. Be the first to comment!
+              </div>
+            )}
+          </div>
         </div>
 
         <div>

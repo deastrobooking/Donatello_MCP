@@ -63,9 +63,13 @@ async def create_dataset(
     current_user: User = Depends(require_collector)
 ):
     """Create a new dataset"""
+    from backend.models.job import Job, JobType, JobStatus
+    from datetime import datetime
+    
     new_dataset = Dataset(
         name=dataset_data.name,
         description=dataset_data.description,
+        category=dataset_data.category,
         dataset_type=dataset_data.dataset_type,
         source_info=dataset_data.source_info,
         created_by_id=current_user.id
@@ -74,6 +78,34 @@ async def create_dataset(
     db.add(new_dataset)
     db.commit()
     db.refresh(new_dataset)
+    
+    # Create a job for this dataset
+    job_type_map = {
+        "github": JobType.SCRAPE_GITHUB,
+        "arxiv": JobType.SCRAPE_ARXIV,
+        "custom": JobType.PROCESS_FILES
+    }
+    
+    new_job = Job(
+        job_type=job_type_map.get(dataset_data.dataset_type, JobType.PROCESS_FILES),
+        status=JobStatus.QUEUED,
+        params=dataset_data.source_info or {},
+        progress=0,
+        current_step="Initializing...",
+        created_by_id=current_user.id,
+        dataset_id=new_dataset.id
+    )
+    
+    db.add(new_job)
+    db.commit()
+    
+    # TODO: Queue actual processing job in background worker
+    # For now, simulate completion
+    new_job.status = JobStatus.RUNNING
+    new_job.started_at = datetime.utcnow()
+    new_job.progress = 50
+    new_job.current_step = "Processing data..."
+    db.commit()
     
     return new_dataset
 
