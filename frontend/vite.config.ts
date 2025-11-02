@@ -13,5 +13,11 @@ export default defineConfig({
       host: process.env.REPLIT_DEV_DOMAIN || 'localhost',
       clientPort: 443,
     },
+    proxy: {
+      '/api': {
+        target: 'http://0.0.0.0:8080',
+        changeOrigin: true,
+      }
+    }
   },
 })
