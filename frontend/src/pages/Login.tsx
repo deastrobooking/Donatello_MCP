@@ -1,18 +1,26 @@
 /**
  * Login page
  */
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { authApi } from '../lib/api';
 import { useAuthStore } from '../stores/authStore';
 
 export const Login: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const setAuth = useAuthStore((state) => state.setAuth);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (location.state?.message) {
+      setSuccess(location.state.message);
+    }
+  }, [location]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,6 +44,7 @@ export const Login: React.FC = () => {
       <h1>Login to Donatello MCP</h1>
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
         {error && <div style={{ color: 'red', padding: '10px', background: '#fee', borderRadius: '4px' }}>{error}</div>}
+        {success && <div style={{ color: 'green', padding: '10px', background: '#efe', borderRadius: '4px' }}>{success}</div>}
         
         <div>
           <label htmlFor="email" style={{ display: 'block', marginBottom: '5px' }}>Email</label>
