@@ -2,8 +2,19 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { jobApi } from '../lib/api';
 
-export const Jobs: React.FC = () => {
-  const [jobs, setJobs] = useState<any[]>([]);
+// Define the Job type for better type safety
+interface Job {
+  id: number;
+  job_type: string;
+  status: 'completed' | 'running' | 'pending' | 'failed' | 'queued' | 'cancelled';
+  created_at: string;
+  progress?: number;
+  result?: any;
+  error?: string;
+}
+
+const Jobs: React.FC = () => {
+  const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<string>('all');
 
@@ -39,7 +50,7 @@ export const Jobs: React.FC = () => {
     }
   };
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status: Job['status']) => {
     switch (status) {
       case 'completed': return '#28a745';
       case 'running': return '#007bff';
@@ -94,7 +105,7 @@ export const Jobs: React.FC = () => {
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-          {jobs.map((job: any) => (
+          {jobs.map((job: Job) => (
             <div
               key={job.id}
               style={{
