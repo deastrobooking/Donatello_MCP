@@ -11,6 +11,7 @@ import { Dashboard } from './pages/Dashboard';
 import { CreateDataset } from './pages/CreateDataset';
 import { DatasetDetail } from './pages/DatasetDetail';
 import { Jobs } from './pages/Jobs';
+import { AIAssistant } from './pages/AIAssistant';
 
 const queryClient = new QueryClient();
 
@@ -62,6 +63,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <Jobs />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/ai-assistant"
+            element={
+              <ProtectedRoute>
+                <AIAssistant />
               </ProtectedRoute>
             }
           />

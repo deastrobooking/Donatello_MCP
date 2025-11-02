@@ -57,9 +57,37 @@ export const Dashboard: React.FC = () => {
   return (
     <div style={{ padding: '20px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
-        <h1>Donatello MCP Dashboard</h1>
+        <div>
+          <h1>Donatello MCP Dashboard</h1>
+          <p style={{ color: '#666' }}>Role: {user?.role}</p>
+        </div>
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          <span>Welcome, {user?.username}!</span>
+          <Link
+            to="/ai-assistant"
+            style={{
+              padding: '10px 20px',
+              backgroundColor: '#ffc107',
+              color: '#000',
+              textDecoration: 'none',
+              borderRadius: '4px',
+              fontWeight: '500'
+            }}
+          >
+            ⚡ AI Assistant
+          </Link>
+          <Link
+            to="/datasets/new"
+            style={{
+              padding: '10px 20px',
+              backgroundColor: '#007bff',
+              color: 'white',
+              textDecoration: 'none',
+              borderRadius: '4px',
+              fontWeight: '500'
+            }}
+          >
+            + New Dataset
+          </Link>
           <button onClick={logout} style={{ padding: '8px 16px' }}>Logout</button>
         </div>
       </div>
@@ -114,7 +142,7 @@ export const Dashboard: React.FC = () => {
                           {categoryDatasets.length}
                         </span>
                       </div>
-                      
+
                       {isExpanded && (
                         <ul style={{ listStyle: 'none', padding: '0 0 0 20px' }}>
                           {categoryDatasets.map((dataset: any) => (
