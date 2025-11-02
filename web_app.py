@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from typing import Optional, Dict, Any
 from sqlalchemy.orm import Session
 from backend.models.user import User
-from backend.api.dependencies import get_current_user
+from backend.auth.security import get_current_user
 
 # Create FastAPI app
 app = FastAPI(
