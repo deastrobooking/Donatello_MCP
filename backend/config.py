@@ -1,0 +1,45 @@
+"""
+Backend configuration with environment variables
+"""
+import os
+from pydantic_settings import BaseSettings
+
+
+class Settings(BaseSettings):
+    # Application
+    APP_NAME: str = "Donatello MCP"
+    DEBUG: bool = True
+    API_VERSION: str = "v1"
+    
+    # Server
+    BACKEND_HOST: str = "0.0.0.0"
+    BACKEND_PORT: int = 8080
+    
+    # Security
+    SECRET_KEY: str = os.getenv("SESSION_SECRET", "dev-secret-change-in-production")
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
+    
+    # Database
+    DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./donatello.db")
+    
+    # Redis (for background jobs and WebSocket)
+    REDIS_URL: str = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+    
+    # External APIs
+    GITHUB_TOKEN: str = os.getenv("GITHUB_TOKEN", "")
+    LLM_API_KEY: str = os.getenv("LLM_API_KEY", "")
+    
+    # CORS
+    CORS_ORIGINS: list = [
+        "http://localhost:5000",
+        "http://localhost:3000",
+        "http://127.0.0.1:5000",
+    ]
+    
+    class Config:
+        env_file = ".env"
+        case_sensitive = True
+
+
+settings = Settings()

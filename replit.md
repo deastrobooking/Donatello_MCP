@@ -1,24 +1,24 @@
-# Dataset Scraper MCP Server
+# Donatello MCP - Collaborative Dataset Scraper
 
 ## Overview
 
-A comprehensive web scraping and dataset creation system with MCP (Model Context Protocol) integration for LLMs. This server provides advanced tools to scrape GitHub repositories, Arxiv papers, and process custom files (PDFs, images) into high-quality datasets stored in Parquet and JSONL formats.
+A full-stack collaborative web scraping and dataset creation platform combining MCP (Model Context Protocol) integration for AI assistants with a modern web interface for human teams. Create high-quality datasets from GitHub repositories, Arxiv papers, and custom files (PDFs, images) with real-time collaboration, automated verification, and multi-user workflow management.
+
+**Three-Tier Architecture**:
+1. **MCP Server** (port 8000) - AI tool interface for LLMs
+2. **FastAPI Backend** (port 8080) - Web API with REST + WebSocket
+3. **React Frontend** (port 5000) - Interactive web application
 
 **Production-Ready Features**:
+- Multi-user collaboration with role-based permissions
+- Real-time progress updates via WebSocket
 - GitHub repository scraping with code extraction
 - Arxiv paper search and PDF parsing
 - PDF and image processing with OCR support
 - LLM-based data verification and cleaning
-- Human review and approval workflow
+- Threaded comments and annotations system
+- Dataset versioning and approval workflow
 - Multi-format storage (Parquet + JSONL)
-
-**Key Features**:
-- HTTP transport accessible at `http://localhost:8000/mcp/`
-- Bearer token authentication for secure access
-- 6 comprehensive MCP tools for dataset creation
-- Automated data processing pipeline
-- Review system for quality control
-- Support for multiple data sources and file types
 
 ## User Preferences
 
@@ -26,28 +26,58 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
-**November 02, 2025**: Major feature expansion - Dataset Scraper System
+**November 02, 2025 (Latest)**: Full-Stack Web Application
+- Created FastAPI backend (port 8080) with REST API and WebSocket support
+- Built React TypeScript frontend (port 5000) with Vite
+- Implemented user authentication with JWT tokens
+- Added role-based access control (Collector, Reviewer, Approver, Admin)
+- Created database models for users, datasets, jobs, annotations, comments
+- Set up real-time WebSocket connection manager for live updates
+- Implemented API endpoints for datasets, jobs, and authentication
+- Created login page and dashboard with protected routes
+- Configured Vite to work with Replit's proxy environment
+- Installed dependencies: FastAPI, SQLAlchemy, Alembic, Redis, Celery
+- Frontend libraries: React Router, TanStack Query, Zustand, Socket.IO, Axios
+
+**November 02, 2025**: Dataset Scraper System
 - Built comprehensive web scraping system for GitHub and Arxiv
 - Implemented PDF and image parsing with OCR support
 - Added LLM integration for data verification and cleaning
 - Created data processing pipeline with Parquet and JSONL storage
 - Implemented human review and approval workflow
-- Added 6 MCP tools: scrape_github_repository, search_arxiv_papers, process_custom_files, list_pending_reviews, approve_dataset, get_dataset_info
-- Installed dependencies: PyGithub, arxiv, pdfplumber, pytesseract, pandas, pyarrow
+- Added 6 MCP tools for AI assistants
 - Created modular architecture with scrapers, parsers, processors, LLM integration, and storage
-- Updated documentation and configuration
 
-**October 22, 2025**: Initial implementation completed
+**October 22, 2025**: Initial implementation
 - Created secure MCP server with FastMCP 2.0
-- Implemented bearer token authentication using StaticTokenVerifier
+- Implemented bearer token authentication
 - Configured Uvicorn ASGI server on port 8000
 
 ## System Architecture
 
-### Server Framework
-- **FastMCP 2.0**: Core framework for building MCP-compliant servers with built-in HTTP transport and tool registration
-- **ASGI Application Pattern**: Uses Starlette/FastAPI-compatible ASGI app structure for production deployment
-- **Entry Point**: `app.py` - ASGI application for Uvicorn deployment
+### Three-Server Design
+1. **MCP Server** (`app.py`, port 8000)
+   - FastMCP 2.0 for AI assistant integration
+   - 6 MCP tools: scrape_github_repository, search_arxiv_papers, process_custom_files, list_pending_reviews, approve_dataset, get_dataset_info
+   - Bearer token authentication
+   - HTTP transport at `/mcp/`
+
+2. **FastAPI Backend** (`web_app.py`, port 8080)
+   - REST API at `/api/v1/`
+   - WebSocket endpoint at `/ws`
+   - JWT authentication with role-based permissions
+   - Background job queue for long-running scrapes
+   - SQLite/PostgreSQL database with Alembic migrations
+   - CORS enabled for frontend communication
+
+3. **React TypeScript Frontend** (`frontend/`, port 5000)
+   - Vite dev server with HMR
+   - React Router for SPA navigation
+   - TanStack Query for server state management
+   - Zustand for client state management
+   - Real-time WebSocket client
+   - Axios API client with interceptors
+   - Protected routes with authentication
 
 ### Data Processing Pipeline
 - **Modular Architecture**: Separated concerns with scrapers, parsers, processors, LLM integration, and storage
