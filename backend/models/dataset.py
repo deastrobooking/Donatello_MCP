@@ -29,6 +29,7 @@ class Dataset(Base):
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, index=True, nullable=False)
     description = Column(Text, nullable=True)
+    category = Column(String, nullable=True, index=True)  # For organizing datasets into folders
     
     # Type and source
     dataset_type = Column(SQLEnum(DatasetType), nullable=False)

@@ -10,6 +10,7 @@ from backend.models.dataset import DatasetStatus, DatasetType
 class DatasetCreate(BaseModel):
     name: str
     description: Optional[str] = None
+    category: Optional[str] = None
     dataset_type: DatasetType
     source_info: Optional[Dict[str, Any]] = None
 
@@ -17,6 +18,7 @@ class DatasetCreate(BaseModel):
 class DatasetUpdate(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None
+    category: Optional[str] = None
     status: Optional[DatasetStatus] = None
 
 
@@ -24,6 +26,7 @@ class DatasetResponse(BaseModel):
     id: int
     name: str
     description: Optional[str] = None
+    category: Optional[str] = None
     dataset_type: DatasetType
     status: DatasetStatus
     item_count: int

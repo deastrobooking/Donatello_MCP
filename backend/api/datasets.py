@@ -21,6 +21,7 @@ router = APIRouter(prefix="/datasets", tags=["datasets"])
 @router.get("/", response_model=List[DatasetResponse])
 async def list_datasets(
     status: Optional[DatasetStatus] = None,
+    category: Optional[str] = None,
     skip: int = Query(0, ge=0),
     limit: int = Query(100, le=1000),
     db: Session = Depends(get_db),
@@ -31,6 +32,9 @@ async def list_datasets(
     
     if status:
         query = query.filter(Dataset.status == status)
+    
+    if category:
+        query = query.filter(Dataset.category == category)
     
     datasets = query.offset(skip).limit(limit).all()
     return datasets
@@ -153,7 +157,7 @@ async def create_comment(
     dataset_id: int,
     comment_data: CommentCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_reviewer)
+    current_user: User = Depends(get_current_active_user)
 ):
     """Add a comment to a dataset"""
     dataset = db.query(Dataset).filter(Dataset.id == dataset_id).first()

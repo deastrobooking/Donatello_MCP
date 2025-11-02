@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { datasetApi } from '../lib/api';
@@ -8,6 +7,7 @@ export const CreateDataset: React.FC = () => {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
+    category: '',
     dataset_type: 'github',
     source_url: ''
   });
@@ -23,10 +23,11 @@ export const CreateDataset: React.FC = () => {
       const response = await datasetApi.create({
         name: formData.name,
         description: formData.description,
+        category: formData.category,
         dataset_type: formData.dataset_type,
         source_info: { url: formData.source_url }
       });
-      
+
       navigate(`/datasets/${response.data.id}`);
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Failed to create dataset');
@@ -95,6 +96,25 @@ export const CreateDataset: React.FC = () => {
               borderRadius: '4px',
               fontSize: '14px',
               resize: 'vertical'
+            }}
+          />
+        </div>
+
+        <div style={{ marginBottom: '20px' }}>
+          <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500' }}>
+            Category
+          </label>
+          <input
+            type="text"
+            value={formData.category}
+            onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+            placeholder="e.g., Project Alpha, Data Science, Text Analysis"
+            style={{
+              width: '100%',
+              padding: '10px',
+              border: '1px solid #ddd',
+              borderRadius: '4px',
+              fontSize: '14px'
             }}
           />
         </div>

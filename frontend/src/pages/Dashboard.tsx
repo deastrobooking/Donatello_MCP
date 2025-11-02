@@ -20,7 +20,7 @@ export const Dashboard: React.FC = () => {
   const loadData = async () => {
     try {
       const [datasetsRes, jobsRes] = await Promise.all([
-        datasetApi.list({ limit: 10 }),
+        datasetApi.list({ limit: 100 }),
         jobApi.list({ limit: 10 })
       ]);
       setDatasets(datasetsRes.data);
@@ -31,6 +31,16 @@ export const Dashboard: React.FC = () => {
       setLoading(false);
     }
   };
+
+  // Group datasets by category
+  const datasetsByCategory = datasets.reduce((acc: any, dataset: any) => {
+    const category = dataset.category || 'Uncategorized';
+    if (!acc[category]) {
+      acc[category] = [];
+    }
+    acc[category].push(dataset);
+    return acc;
+  }, {});
 
   return (
     <div style={{ padding: '20px' }}>
@@ -44,30 +54,45 @@ export const Dashboard: React.FC = () => {
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
         <div>
-          <h2>Recent Datasets</h2>
+          <h2>Datasets</h2>
           {loading ? (
             <p>Loading...</p>
           ) : datasets.length > 0 ? (
-            <ul style={{ listStyle: 'none', padding: 0 }}>
-              {datasets.map((dataset: any) => (
-                <li
-                  key={dataset.id}
-                  style={{
-                    padding: '15px',
+            <div>
+              {Object.entries(datasetsByCategory).map(([category, categoryDatasets]: [string, any]) => (
+                <div key={category} style={{ marginBottom: '20px' }}>
+                  <h3 style={{ 
+                    fontSize: '16px', 
+                    color: '#666', 
                     marginBottom: '10px',
-                    background: '#f5f5f5',
-                    borderRadius: '4px'
-                  }}
-                >
-                  <Link to={`/datasets/${dataset.id}`}>
-                    <strong>{dataset.name}</strong>
-                  </Link>
-                  <div style={{ fontSize: '12px', color: '#666', marginTop: '5px' }}>
-                    {dataset.item_count} items • {dataset.status}
-                  </div>
-                </li>
+                    borderBottom: '2px solid #e0e0e0',
+                    paddingBottom: '5px'
+                  }}>
+                    📁 {category}
+                  </h3>
+                  <ul style={{ listStyle: 'none', padding: 0 }}>
+                    {categoryDatasets.map((dataset: any) => (
+                      <li
+                        key={dataset.id}
+                        style={{
+                          padding: '15px',
+                          marginBottom: '10px',
+                          background: '#f5f5f5',
+                          borderRadius: '4px'
+                        }}
+                      >
+                        <Link to={`/datasets/${dataset.id}`} style={{ textDecoration: 'none', color: '#007bff' }}>
+                          <strong>{dataset.name}</strong>
+                        </Link>
+                        <div style={{ fontSize: '12px', color: '#666', marginTop: '5px' }}>
+                          {dataset.item_count} items • {dataset.status} • {dataset.dataset_type}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ))}
-            </ul>
+            </div>
           ) : (
             <p>No datasets yet. Create your first one!</p>
           )}
