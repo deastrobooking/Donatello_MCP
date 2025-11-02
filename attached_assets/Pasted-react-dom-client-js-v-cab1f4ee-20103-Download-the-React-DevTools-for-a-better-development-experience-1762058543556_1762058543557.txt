@@ -1,0 +1,46 @@
+react-dom_client.js?v=cab1f4ee:20103 Download the React DevTools for a better development experience: https://react.dev/link/react-devtools
+AIAssistant.tsx:37  POST http://localhost:8000/tools/search_web net::ERR_CONNECTION_REFUSED
+handleWebSearch @ AIAssistant.tsx:37
+executeDispatch @ react-dom_client.js?v=cab1f4ee:13622
+runWithFiberInDEV @ react-dom_client.js?v=cab1f4ee:997
+processDispatchQueue @ react-dom_client.js?v=cab1f4ee:13658
+(anonymous) @ react-dom_client.js?v=cab1f4ee:14071
+batchedUpdates$1 @ react-dom_client.js?v=cab1f4ee:2626
+dispatchEventForPluginEventSystem @ react-dom_client.js?v=cab1f4ee:13763
+dispatchEvent @ react-dom_client.js?v=cab1f4ee:16784
+dispatchDiscreteEvent @ react-dom_client.js?v=cab1f4ee:16765
+<button>
+exports.jsxDEV @ react_jsx-dev-runtime.js?v=cab1f4ee:247
+AIAssistant @ AIAssistant.tsx:186
+react_stack_bottom_frame @ react-dom_client.js?v=cab1f4ee:18509
+renderWithHooksAgain @ react-dom_client.js?v=cab1f4ee:5729
+renderWithHooks @ react-dom_client.js?v=cab1f4ee:5665
+updateFunctionComponent @ react-dom_client.js?v=cab1f4ee:7475
+beginWork @ react-dom_client.js?v=cab1f4ee:8525
+runWithFiberInDEV @ react-dom_client.js?v=cab1f4ee:997
+performUnitOfWork @ react-dom_client.js?v=cab1f4ee:12561
+workLoopSync @ react-dom_client.js?v=cab1f4ee:12424
+renderRootSync @ react-dom_client.js?v=cab1f4ee:12408
+performWorkOnRoot @ react-dom_client.js?v=cab1f4ee:11766
+performSyncWorkOnRoot @ react-dom_client.js?v=cab1f4ee:13517
+flushSyncWorkAcrossRoots_impl @ react-dom_client.js?v=cab1f4ee:13414
+processRootScheduleInMicrotask @ react-dom_client.js?v=cab1f4ee:13437
+(anonymous) @ react-dom_client.js?v=cab1f4ee:13531
+<AIAssistant>
+exports.jsxDEV @ react_jsx-dev-runtime.js?v=cab1f4ee:247
+App @ App.tsx:73
+react_stack_bottom_frame @ react-dom_client.js?v=cab1f4ee:18509
+renderWithHooksAgain @ react-dom_client.js?v=cab1f4ee:5729
+renderWithHooks @ react-dom_client.js?v=cab1f4ee:5665
+updateFunctionComponent @ react-dom_client.js?v=cab1f4ee:7475
+beginWork @ react-dom_client.js?v=cab1f4ee:8525
+runWithFiberInDEV @ react-dom_client.js?v=cab1f4ee:997
+performUnitOfWork @ react-dom_client.js?v=cab1f4ee:12561
+workLoopSync @ react-dom_client.js?v=cab1f4ee:12424
+renderRootSync @ react-dom_client.js?v=cab1f4ee:12408
+performWorkOnRoot @ react-dom_client.js?v=cab1f4ee:11766
+performWorkOnRootViaSchedulerTask @ react-dom_client.js?v=cab1f4ee:13505
+performWorkUntilDeadline @ react-dom_client.js?v=cab1f4ee:36
+<App>
+exports.jsxDEV @ react_jsx-dev-runtime.js?v=cab1f4ee:247
+(anonymous) @ main.tsx:8
