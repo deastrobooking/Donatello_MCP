@@ -8,6 +8,9 @@ import { useAuthStore } from './stores/authStore';
 import { Login } from './pages/Login';
 import { Register } from './pages/Register';
 import { Dashboard } from './pages/Dashboard';
+import { CreateDataset } from './pages/CreateDataset';
+import { DatasetDetail } from './pages/DatasetDetail';
+import { Jobs } from './pages/Jobs';
 
 const queryClient = new QueryClient();
 
@@ -35,6 +38,30 @@ function App() {
             element={
               <ProtectedRoute>
                 <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/datasets/new"
+            element={
+              <ProtectedRoute>
+                <CreateDataset />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/datasets/:id"
+            element={
+              <ProtectedRoute>
+                <DatasetDetail />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/jobs"
+            element={
+              <ProtectedRoute>
+                <Jobs />
               </ProtectedRoute>
             }
           />
