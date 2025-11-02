@@ -207,3 +207,5 @@ const Jobs: React.FC = () => {
     </div>
   );
 };
+
+export default Jobs;
