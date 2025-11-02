@@ -26,7 +26,23 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
-**November 02, 2025 (Latest)**: Postgres + Vector Store Integration
+**November 02, 2025 (Latest)**: Tier 1 APIs - Essential AI Assistant Capabilities
+- Added comprehensive Tier 1 API suite to MCP server (8 new tools)
+- Implemented Web Search & Navigation: search_web(), navigate_to()
+  - DuckDuckGo integration for real-time web search
+  - HTML content fetching and parsing with BeautifulSoup4
+- Implemented Filesystem Access: read_file(), write_file(), list_directory(), search_files()
+  - Safe filesystem operations with workspace constraints
+  - Full-text search across project files
+- Implemented Code Execution: execute_code(), install_package()
+  - Sandboxed execution for Python, JavaScript, and Shell
+  - 30-second timeouts and output limits for safety
+- Added comprehensive testing suite for authentication (12 tests, all passing)
+- Created detailed documentation in TIER1_APIS.md
+- Upgraded MCP server to v3.0.0 with 14 total tools
+- Installed: pytest, pytest-asyncio, duckduckgo-search
+
+**November 02, 2025**: Postgres + Vector Store Integration
 - Migrated from SQLite to PostgreSQL with Replit's managed database
 - Enabled pgvector extension for vector similarity search
 - Created vector store models: DatasetEmbedding and ComplianceCheck
@@ -70,9 +86,12 @@ Preferred communication style: Simple, everyday language.
 ### Three-Server Design
 1. **MCP Server** (`app.py`, port 8000)
    - FastMCP 2.0 for AI assistant integration
-   - 6 MCP tools: scrape_github_repository, search_arxiv_papers, process_custom_files, list_pending_reviews, approve_dataset, get_dataset_info
+   - **14 MCP Tools** (v3.0.0):
+     - **Dataset Scraping (6)**: scrape_github_repository, search_arxiv_papers, process_custom_files, list_pending_reviews, approve_dataset, get_dataset_info
+     - **Tier 1 APIs (8)**: search_web, navigate_to, read_file, write_file, list_directory, search_files, execute_code, install_package
    - Bearer token authentication
    - HTTP transport at `/mcp/`
+   - Health check at `/health`
 
 2. **FastAPI Backend** (`web_app.py`, port 8080)
    - REST API at `/api/v1/`
@@ -125,13 +144,25 @@ Preferred communication style: Simple, everyday language.
 - **Environment-Based Secrets**: SESSION_SECRET, GITHUB_TOKEN, LLM_API_KEY stored securely
 - **API Key Management**: Optional GitHub and LLM API keys for enhanced functionality
 
-### MCP Tools (6 Total)
+### MCP Tools (14 Total)
+
+**Dataset Scraping Tools (6)**:
 1. **scrape_github_repository**: GitHub repo → dataset
 2. **search_arxiv_papers**: Arxiv search → dataset
 3. **process_custom_files**: PDFs/images → dataset
 4. **list_pending_reviews**: View datasets awaiting approval
 5. **approve_dataset**: Finalize reviewed datasets
 6. **get_dataset_info**: Dataset statistics and metadata
+
+**Tier 1 API Tools (8)**:
+7. **search_web**: Real-time web search with DuckDuckGo
+8. **navigate_to**: Fetch and parse webpage content
+9. **read_file**: Read file contents with metadata
+10. **write_file**: Create or overwrite files
+11. **list_directory**: List files and folders (recursive option)
+12. **search_files**: Full-text search across files
+13. **execute_code**: Sandboxed code execution (Python/JS/Shell)
+14. **install_package**: Install packages for Python/JavaScript
 
 ### Deployment Architecture
 - **Uvicorn ASGI Server**: Production-ready async server on port 8000

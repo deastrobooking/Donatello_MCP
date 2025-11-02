@@ -14,6 +14,7 @@ import json
 
 from src.processors.pipeline import DataPipeline
 from src.storage.dataset_storage import DatasetStorage
+from src.tier1 import WebSearchService, FilesystemService, CodeExecutionService
 
 load_dotenv()
 
@@ -42,6 +43,11 @@ mcp = FastMCP(
 # Initialize pipeline and storage
 pipeline = DataPipeline()
 storage = DatasetStorage()
+
+# Initialize Tier 1 API services
+web_search = WebSearchService()
+filesystem = FilesystemService()
+code_exec = CodeExecutionService()
 
 @mcp.tool()
 async def scrape_github_repository(
@@ -190,6 +196,133 @@ async def get_dataset_info(dataset_path: str) -> str:
         return json.dumps({"error": str(e)})
 
 
+@mcp.tool()
+async def search_web(query: str, max_results: int = 5) -> str:
+    """
+    Search the web for information (Tier 1 API).
+    
+    Args:
+        query: Search query
+        max_results: Maximum number of results (1-20)
+    
+    Returns:
+        JSON string with search results including titles, URLs, and snippets
+    """
+    results = await web_search.search_web(query, max_results)
+    return json.dumps(results, indent=2)
+
+
+@mcp.tool()
+async def navigate_to(url: str) -> str:
+    """
+    Fetch and parse content from a specific URL (Tier 1 API).
+    
+    Args:
+        url: URL to fetch and parse
+    
+    Returns:
+        JSON string with page title, content, and metadata
+    """
+    result = await web_search.navigate_to(url)
+    return json.dumps(result, indent=2)
+
+
+@mcp.tool()
+async def read_file(path: str) -> str:
+    """
+    Read content from a file (Tier 1 API).
+    
+    Args:
+        path: Path to file (relative or absolute within workspace)
+    
+    Returns:
+        JSON string with file content and metadata
+    """
+    result = filesystem.read_file(path)
+    return json.dumps(result, indent=2)
+
+
+@mcp.tool()
+async def write_file(path: str, content: str) -> str:
+    """
+    Write content to a file (Tier 1 API).
+    
+    Args:
+        path: Path to file
+        content: Content to write
+    
+    Returns:
+        JSON string with success status
+    """
+    result = filesystem.write_file(path, content)
+    return json.dumps(result, indent=2)
+
+
+@mcp.tool()
+async def list_directory(path: str = ".", recursive: bool = False) -> str:
+    """
+    List files and directories (Tier 1 API).
+    
+    Args:
+        path: Directory path (default: current directory)
+        recursive: Whether to list recursively
+    
+    Returns:
+        JSON string with files and directories
+    """
+    result = filesystem.list_directory(path, recursive)
+    return json.dumps(result, indent=2)
+
+
+@mcp.tool()
+async def search_files(query: str, path: str = ".", file_pattern: str = "*") -> str:
+    """
+    Search for files containing specific text (Tier 1 API).
+    
+    Args:
+        query: Text to search for
+        path: Directory to search in (default: current directory)
+        file_pattern: File pattern to match (e.g., "*.py")
+    
+    Returns:
+        JSON string with files containing the query
+    """
+    result = filesystem.search_files(query, path, file_pattern)
+    return json.dumps(result, indent=2)
+
+
+@mcp.tool()
+async def execute_code(language: str, code: str) -> str:
+    """
+    Execute code in a sandboxed environment (Tier 1 API).
+    
+    Args:
+        language: Programming language ('python', 'javascript', or 'shell')
+        code: Code to execute
+    
+    Returns:
+        JSON string with stdout, stderr, and exit code
+    """
+    result = await code_exec.execute_code(language, code)
+    return json.dumps(result, indent=2)
+
+
+@mcp.tool()
+async def install_package(language: str, package_name: str) -> str:
+    """
+    Install a package for the specified language (Tier 1 API).
+    
+    Args:
+        language: Programming language ('python' or 'javascript')
+        package_name: Package name to install
+    
+    Returns:
+        JSON string with installation status
+    """
+    result = code_exec.install_package(language, package_name)
+    return json.dumps(result, indent=2)
+
+
 @mcp.resource("data://server-info")
 async def get_server_info() -> dict:
     """
@@ -200,7 +333,7 @@ async def get_server_info() -> dict:
     """
     return {
         "name": "Dataset Scraper MCP Server",
-        "version": "2.0.0",
+        "version": "3.0.0",
         "features": [
             "github_scraping",
             "arxiv_scraping",
@@ -208,9 +341,18 @@ async def get_server_info() -> dict:
             "image_parsing",
             "llm_verification",
             "dataset_storage",
-            "review_system"
+            "review_system",
+            "tier1_web_search",
+            "tier1_filesystem",
+            "tier1_code_execution"
         ],
+        "tier1_apis": {
+            "web_search": ["search_web", "navigate_to"],
+            "filesystem": ["read_file", "write_file", "list_directory", "search_files"],
+            "code_execution": ["execute_code", "install_package"]
+        },
         "supported_formats": ["parquet", "jsonl"],
+        "supported_languages": ["python", "javascript", "shell"],
         "status": "operational"
     }
 
@@ -259,15 +401,19 @@ async def health_check(request):
     return JSONResponse({
         "status": "healthy",
         "service": "dataset-scraper-mcp-server",
-        "version": "2.0.0",
+        "version": "3.0.0",
         "features": [
             "github_scraping",
             "arxiv_scraping",
             "pdf_parsing",
             "image_parsing",
             "llm_verification",
-            "dataset_storage"
-        ]
+            "dataset_storage",
+            "tier1_web_search",
+            "tier1_filesystem",
+            "tier1_code_execution"
+        ],
+        "total_tools": 14
     })
 
 app = mcp.http_app(path="/mcp")
